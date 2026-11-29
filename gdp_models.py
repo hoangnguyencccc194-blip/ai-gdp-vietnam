@@ -1,4 +1,4 @@
-"""Mô hình tham chiếu (Python) cho web NhomXX_SanPham.html — cùng thuật toán, cùng tham số với bản JS."""
+"""Mô hình tham chiếu (Python) cho web Nhom05_SanPham.html — cùng thuật toán, cùng tham số với bản JS."""
 import numpy as np, pandas as pd
 
 TRAIN_END = 2018          # train: 1990–2018, test: 2019–2025

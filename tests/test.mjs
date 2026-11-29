@@ -1,6 +1,6 @@
 import puppeteer from 'puppeteer-core';
 import fs from 'fs';
-const URL=process.argv[2]||'file:///workspace/ai_gdp/NhomXX_SanPham.html';
+const URL=process.argv[2]||'file:///workspace/ai_gdp/Nhom05_SanPham.html';
 const OUT='/workspace/ai_gdp/screenshots';fs.mkdirSync(OUT,{recursive:true});
 const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',headless:'new',args:['--no-sandbox','--disable-gpu']});
 const res={errors:[],external:[]};

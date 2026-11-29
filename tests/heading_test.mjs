@@ -1,6 +1,6 @@
 // Kiểm tra: mọi tiêu đề h1–h4, nhãn mục lục và <title> không phải câu nghi vấn.
 import fs from 'fs';
-const html=fs.readFileSync(process.argv[2]||'NhomXX_SanPham.html','utf8');
+const html=fs.readFileSync(process.argv[2]||'Nhom05_SanPham.html','utf8');
 const strip=s=>s.replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
 const heads=[...html.matchAll(/<(h[1-4]|title)[^>]*>([\s\S]*?)<\/\1>/gi)].map(m=>strip(m[2]));
 const navs=[...html.matchAll(/data-nav="([^"]+)"/g)].map(m=>m[1]);
