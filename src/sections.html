@@ -1,0 +1,191 @@
+<section class="sec" id="s1" data-nav="Tổng quan">
+ <div class="sechead"><div class="no">01</div><div class="kicker">Bảng số liệu năm <span class="ly"></span></div><h2>Tổng quan nền kinh tế</h2></div>
+ <p class="lead" id="overviewLead"></p>
+ <div class="ledger" id="ledger"></div>
+ <p class="note">Mỗi ô là một chỉ tiêu World Bank của Việt Nam; đường nhỏ bên dưới là diễn biến 1990–<span class="ly"></span>. Tăng trưởng GDP tính theo giá so sánh (thực), còn GDP, GDP bình quân đầu người, FDI tính theo USD giá hiện hành.</p>
+</section>
+
+<section class="sec" id="s2" data-nav="Cuộc đua ASEAN">
+ <div class="sechead"><div class="no">02</div><div class="kicker">Biểu đồ động · 10 nước ASEAN</div><h2>Cuộc đua GDP trong ASEAN, 1990–<span class="ly"></span></h2></div>
+ <p>Mỗi thanh là GDP (USD giá hiện hành) của một nước. Giữa hai năm, giá trị được nội suy tuyến tính để thanh trượt mượt; thứ hạng được sắp xếp lại ở từng khung hình. Việt Nam tô màu nhấn.</p>
+ <div class="ctl">
+  <div class="btns"><button class="btn p" id="racePlay" type="button">Phát</button><button class="btn" id="raceReset" type="button">Về 1990</button></div>
+  <label>Năm <input type="range" id="raceYear" min="1990" max="2025" step="0.01" value="1990"><output id="raceYearO">1990</output></label>
+  <label class="s">Tốc độ <select id="raceSpeed"><option value="0.6">Chậm</option><option value="1" selected>Vừa</option><option value="2">Nhanh</option></select></label>
+  <label class="s">Thang <select id="raceScale"><option value="lin">Tuyến tính</option><option value="log">Logarit</option></select></label>
+ </div>
+ <div class="fig"><div class="chart racebox" id="race"></div><div class="cap"><b>Nguồn:</b> World Bank WDI, NY.GDP.MKTP.CD. <span id="raceNote"></span></div></div>
+</section>
+
+<section class="sec" id="s3" data-nav="Khám phá dữ liệu">
+ <div class="sechead"><div class="no">03</div><div class="kicker">EDA · Phân tích khám phá</div><h2>Khám phá dữ liệu Việt Nam</h2></div>
+ <div class="cols even">
+  <div class="fig"><h4>3.1 · Quy mô GDP, tỷ USD</h4><div class="chart" id="cGdp"></div><div class="cap">NY.GDP.MKTP.CD, giá hiện hành. Các năm 2008–2010 và 2020–2021 là hai lần đà tăng chậm lại.</div></div>
+  <div class="fig"><h4>3.2 · Tăng trưởng GDP thực, %/năm</h4><div class="chart" id="cGrowth"></div><div class="cap">NY.GDP.MKTP.KD.ZG. Đường ngang: trung bình cả giai đoạn. Cột màu nhấn: năm thấp nhất.</div></div>
+  <div class="fig"><h4>3.3 · GDP bình quân đầu người, USD</h4><div class="chart" id="cPc"></div><div class="cap">NY.GDP.PCAP.CD. Trục dọc logarit: đường thẳng nghĩa là tốc độ tăng phần trăm ổn định.</div></div>
+  <div class="fig"><h4>3.4 · Cơ cấu ngành, % GDP</h4><div class="chart" id="cSector"></div><div class="legend" id="lgSector"></div><div class="cap">NV.AGR / NV.IND / NV.SRV.TOTL.ZS. Ba ngành cộng lại chưa đủ 100% vì còn thuế sản phẩm trừ trợ cấp.</div></div>
+  <div class="fig"><h4>3.5 · FDI và xuất khẩu, % GDP</h4><div class="chart" id="cTrade"></div><div class="legend" id="lgTrade"></div><div class="cap">BX.KLT.DINV.WD.GD.ZS (trục trái, FDI) và NE.EXP.GNFS.ZS (trục phải, xuất khẩu hàng hoá và dịch vụ).</div></div>
+  <div class="fig"><h4>3.6 · Lạm phát giá tiêu dùng, %/năm</h4><div class="chart" id="cInf"></div><div class="cap">FP.CPI.TOTL.ZG. World Bank không có số liệu trước 1996.</div></div>
+ </div>
+ <h3><span class="n">3.7</span>Ma trận tương quan Pearson</h3>
+ <div class="cols">
+  <div class="fig"><div class="chart" id="cCorr"></div><div class="cap">Tính bằng JavaScript trên các năm <span id="corrYears"></span> (đủ cả 9 chỉ tiêu). Màu nhấn đậm: tương quan dương mạnh; xám đậm: tương quan âm mạnh. Chạm vào ô để xem giá trị.</div></div>
+  <div><div class="formula">r = Σ(xᵢ − x̄)(yᵢ − ȳ) / √[Σ(xᵢ − x̄)² · Σ(yᵢ − ȳ)²]</div>
+  <p id="corrText"></p>
+  <div class="warn">Tương quan cao chưa chứng minh quan hệ nhân quả. GDP và GDP đầu người tương quan gần 1 vì cùng chia cho dân số tăng chậm; FDI và xuất khẩu cùng tăng một phần vì cả hai đều theo quy mô nền kinh tế.</div></div>
+ </div>
+</section>
+
+<section class="sec" id="s4" data-nav="Thuật toán">
+ <div class="sechead"><div class="no">04</div><div class="kicker">Sáu thuật toán · JavaScript thuần · chạy từng bước</div><h2>Phòng thí nghiệm thuật toán</h2></div>
+ <p class="lead">Mọi mô hình dưới đây được viết tay, không gọi thư viện học máy. Tập huấn luyện là các năm 1990–2018, tập kiểm tra là 2019–<span class="ly"></span>; mô hình không được nhìn thấy tập kiểm tra khi học. Năm được chuẩn hoá thành s = (năm − 2008) / 18 để các phép tính ổn định.</p>
+
+ <h3><span class="n">4.1</span>Hồi quy tuyến tính bằng Gradient Descent</h3>
+ <div class="cols">
+  <div><div class="ctl">
+   <div class="btns"><button class="btn p" id="gdPlay" type="button">Chạy</button><button class="btn" id="gdStep" type="button">+1 bước</button><button class="btn" id="gdReset" type="button">Đặt lại</button></div>
+   <label>Tốc độ học η <input type="range" id="gdLr" min="0.02" max="1.2" step="0.02" value="0.3"><output id="gdLrO">0,30</output></label>
+  </div>
+  <div class="fig"><div class="chart" id="cGdFit"></div><div class="legend" id="lgGd"></div></div>
+  <div class="fig"><div class="chart" id="cGdLoss"></div><div class="cap">Hàm mất mát MSE theo từng bước (trục logarit). Thử η lớn hơn 1 để thấy thuật toán phân kỳ.</div></div></div>
+  <div><div class="readout" id="gdRead"></div>
+  <div class="formula">ŷ = w·s + b<br>L(w,b) = (1/n)·Σ(ŷᵢ − yᵢ)²<br>w ← w − η·(2/n)·Σ(ŷᵢ − yᵢ)·sᵢ<br>b ← b − η·(2/n)·Σ(ŷᵢ − yᵢ)</div>
+  <div class="plain"><h4>Giải thích ngắn</h4><p>Bắt đầu từ một đường thẳng nằm ngang. Ở mỗi bước, máy đo xem đường đang lệch so với các điểm thật bao nhiêu (độ dốc của hàm lỗi) rồi xoay và dịch đường một chút theo hướng làm lỗi giảm. Lặp lại vài trăm lần, đường thẳng dừng ở đúng vị trí mà phương trình chuẩn tính ra một lần.</p><p>Trong tính toán, GDP được chuẩn hoá z = (y − ȳ)/σ trên tập huấn luyện, sau đó đổi ngược về tỷ USD để vẽ.</p></div>
+  <h4>Nhật ký các bước</h4><div class="log" id="gdLog"></div></div>
+ </div>
+
+ <h3><span class="n">4.2</span>Hồi quy đa thức bằng phương trình chuẩn</h3>
+ <div class="cols">
+  <div><div class="ctl"><label>Bậc đa thức d <input type="range" id="polyDeg" min="1" max="6" step="1" value="2"><output id="polyDegO">2</output></label></div>
+  <div class="fig"><div class="chart" id="cPoly"></div><div class="legend" id="lgPoly"></div></div>
+  <div class="fig"><h4>Sai số trên tập kiểm tra theo bậc</h4><div class="chart" id="cPolyDeg"></div><div class="cap">Bậc càng cao, đường càng ôm sát tập huấn luyện nhưng có thể lệch xa ở các năm chưa thấy: hiện tượng quá khớp.</div></div></div>
+  <div><div class="formula">ŷ = β₀ + β₁s + β₂s² + … + β_d s^d<br>β = (XᵀX)⁻¹ Xᵀy</div>
+  <h4>Hệ số β tìm được</h4><div class="tw"><table id="polyCoef"></table></div>
+  <h4>Ma trận XᵀX</h4><div class="tw"><table id="polyXtX" class="mono"></table></div>
+  <div class="plain"><h4>Giải thích ngắn</h4><p>Thay vì đi từng bước như Gradient Descent, phương trình chuẩn giải thẳng một hệ phương trình để ra các hệ số tốt nhất. Ma trận X có mỗi hàng là một năm, mỗi cột là s mũ 0, 1, 2… Hệ được giải bằng phép khử Gauss có chọn phần tử trội, viết tay trong trang.</p></div></div>
+ </div>
+
+ <h3><span class="n">4.3</span>Làm mượt hàm mũ Holt trên ln(GDP)</h3>
+ <div class="cols">
+  <div><div class="ctl">
+   <label>α (mức) <input type="range" id="hA" min="0.05" max="0.95" step="0.05" value="0.5"><output id="hAO">0,50</output></label>
+   <label>β (xu hướng) <input type="range" id="hB" min="0.05" max="0.95" step="0.05" value="0.3"><output id="hBO">0,30</output></label>
+   <div class="btns"><button class="btn a" id="hBest" type="button">Tìm α, β tốt nhất</button></div>
+  </div>
+  <div class="fig"><div class="chart" id="cHolt"></div><div class="legend" id="lgHolt"></div></div>
+  <div class="fig"><h4>Lưới tìm kiếm: tổng bình phương sai số một bước trên tập huấn luyện</h4><div class="chart" id="cHoltGrid"></div><div class="cap">361 tổ hợp α, β từ 0,05 đến 0,95. Ô càng đậm sai số càng nhỏ (tô theo thứ hạng); ô viền là tổ hợp đang chọn. Chạm vào một ô để thử.</div></div></div>
+  <div><div class="readout" id="hRead"></div>
+  <div class="formula">ℓₜ = α·xₜ + (1 − α)(ℓₜ₋₁ + bₜ₋₁)<br>bₜ = β·(ℓₜ − ℓₜ₋₁) + (1 − β)·bₜ₋₁<br>x̂ₜ₊ₕ = ℓₜ + h·bₜ,  với x = ln(GDP)</div>
+  <div class="plain"><h4>Giải thích ngắn</h4><p>Holt giữ hai con số luôn được cập nhật: mức hiện tại và tốc độ tăng hiện tại. Mỗi năm mới, hai con số này được kéo một phần về phía dữ liệu vừa quan sát (α và β quyết định kéo mạnh hay nhẹ). Làm trên ln(GDP) nên "xu hướng" chính là tốc độ tăng phần trăm.</p></div>
+  <h4>Năm bước cuối của tập huấn luyện</h4><div class="tw"><table id="hTable"></table></div></div>
+ </div>
+
+ <h3><span class="n">4.4</span>Mạng nơ-ron MLP 1–8–1</h3>
+ <div class="cols">
+  <div><div class="ctl">
+   <div class="btns"><button class="btn p" id="mlpPlay" type="button">Huấn luyện</button><button class="btn" id="mlpReset" type="button">Khởi tạo lại</button></div>
+   <label class="s">Epoch <output id="mlpEp">0</output>/4000</label>
+  </div>
+  <div class="fig"><div class="chart" id="cMlp"></div><div class="legend" id="lgMlp"></div></div>
+  <div class="fig"><div class="chart" id="cMlpLoss"></div><div class="cap">MSE trên tập huấn luyện (đã chuẩn hoá), trục logarit.</div></div></div>
+  <div><div class="fig"><div class="chart" id="cMlpNet"></div><div class="cap">Sơ đồ mạng: độ dày nét tỉ lệ với |trọng số|, màu nhấn là trọng số dương.</div></div>
+  <div class="formula">hⱼ = tanh(w₁ⱼ·s + b₁ⱼ),  j = 1…8<br>ẑ = Σ w₂ⱼ·hⱼ + b₂<br>ln(GDP) = ẑ·σ + μ</div>
+  <div class="plain"><h4>Giải thích ngắn</h4><p>Tám "nơ-ron" ẩn, mỗi cái là một đường cong chữ S. Cộng có trọng số tám đường cong này lại sẽ tạo ra gần như mọi hình dạng. Trọng số khởi tạo ngẫu nhiên với hạt giống cố định 42 (nên ai chạy cũng ra cùng kết quả), rồi được chỉnh dần bằng lan truyền ngược và Gradient Descent, η = 0,1, 4000 epoch.</p><p>Điểm yếu: ngoài vùng dữ liệu đã học, đường cong chữ S bão hoà nên dự báo xa thường bị bẻ cong.</p></div>
+  <div class="readout" id="mlpRead"></div></div>
+ </div>
+
+ <h3><span class="n">4.5</span>K-means: chia các năm thành giai đoạn phát triển</h3>
+ <div class="cols">
+  <div><div class="ctl">
+   <label>Số cụm k <input type="range" id="kmK" min="2" max="5" step="1" value="3"><output id="kmKO">3</output></label>
+   <div class="btns"><button class="btn" id="kmInit" type="button">Khởi tạo k-means++</button><button class="btn p" id="kmStep" type="button">+1 vòng lặp</button><button class="btn" id="kmRun" type="button">Chạy đến hội tụ</button></div>
+  </div>
+  <div class="fig"><div class="chart" id="cKm"></div><div class="legend" id="lgKm"></div><div class="cap">Trục ngang: tăng trưởng GDP thực (%); trục dọc: xuất khẩu (% GDP). Dấu chữ thập là tâm cụm. Phân cụm dùng đủ 4 chiều, hình chỉ chiếu lên 2 chiều.</div></div>
+  <h4>Dải thời gian 1990–<span class="ly"></span> theo cụm</h4><div class="strip" id="kmStrip"></div></div>
+  <div><div class="readout" id="kmRead"></div>
+  <div class="formula">Gán: cụm(i) = argminⱼ ‖xᵢ − μⱼ‖²<br>Cập nhật: μⱼ = trung bình các điểm thuộc cụm j<br>Mục tiêu: J = Σᵢ ‖xᵢ − μ_cụm(i)‖²</div>
+  <div class="plain"><h4>Giải thích ngắn</h4><p>Mỗi năm là một điểm 4 chiều: tăng trưởng, FDI (% GDP), xuất khẩu (% GDP), tỷ trọng nông nghiệp, đã chuẩn hoá z-score. Thuật toán lặp hai việc: gán mỗi năm vào tâm gần nhất, rồi dời tâm về giữa nhóm của nó, cho tới khi không năm nào đổi nhóm. Đây là học không giám sát: không ai dán nhãn trước, các giai đoạn tự hiện ra.</p></div>
+  <h4>Đặc điểm các cụm</h4><div class="tw"><table id="kmTable"></table></div></div>
+ </div>
+
+ <h3><span class="n">4.6</span>Hồi quy bội: GDP theo xuất khẩu, FDI và dân số</h3>
+ <div class="cols">
+  <div class="fig"><div class="chart" id="cMulti"></div><div class="legend" id="lgMulti"></div><div class="cap">Đây là mô hình giải thích (nowcast): để ước GDP năm t, mô hình cần biết xuất khẩu, FDI và dân số của chính năm t. Vì vậy nó được đánh giá trên tập kiểm tra nhưng không dùng để dự báo đến 2030.</div></div>
+  <div><div class="formula">GDP = β₀ + β₁·z(Xuất khẩu) + β₂·z(FDI) + β₃·z(Dân số)</div>
+  <div class="tw"><table id="multiCoef"></table></div>
+  <div class="plain"><h4>Giải thích ngắn</h4><p>Mỗi biến được chuẩn hoá nên hệ số β cho biết: khi biến đó tăng thêm một độ lệch chuẩn, GDP dự đoán thay đổi bao nhiêu tỷ USD, giữ các biến khác cố định. Ba biến tương quan mạnh với nhau (đa cộng tuyến), nên dấu và độ lớn từng hệ số cần đọc thận trọng.</p></div></div>
+ </div>
+</section>
+
+<section class="sec" id="s5" data-nav="So sánh mô hình">
+ <div class="sechead"><div class="no">05</div><div class="kicker">Kiểm tra trên 2019–<span class="ly"></span></div><h2>So sánh mô hình trên tập kiểm tra</h2></div>
+ <p>Mỗi mô hình học trên 1990–2018 rồi dự đoán 2019–<span class="ly"></span>, so với GDP thật (tỷ USD). Dòng tô màu là mô hình có RMSE thấp nhất. Bậc đa thức theo thanh trượt ở mục 4.2.</p>
+ <div class="tw"><table id="mTable"></table></div>
+ <div class="fig"><div class="chart" id="cTest"></div><div class="legend" id="lgTest"></div><div class="cap">Đường đen đậm: GDP thật. Các đường còn lại: dự đoán của từng mô hình trên giai đoạn kiểm tra. Năm 2020–2021 có COVID-19, một cú sốc mà dữ liệu huấn luyện không chứa.</div></div>
+ <div class="twocol dl">
+  <dl><div><dt>MAE, sai số tuyệt đối trung bình</dt><dd>Trung bình |thật − dự đoán|, đơn vị tỷ USD. Dễ hiểu nhất: trung bình mỗi năm lệch bấy nhiêu tỷ.</dd></div>
+  <div><dt>RMSE, căn sai số bình phương trung bình</dt><dd>Giống MAE nhưng phạt nặng các năm lệch lớn.</dd></div>
+  <div><dt>R², hệ số xác định</dt><dd>1 − SS_res/SS_tot trên tập kiểm tra. Bằng 1 là hoàn hảo; âm nghĩa là còn kém hơn việc đoán bằng giá trị trung bình của chính giai đoạn kiểm tra.</dd></div>
+  <div><dt>MAPE, sai số phần trăm tuyệt đối trung bình</dt><dd>Trung bình |thật − dự đoán| / thật × 100%. So sánh được giữa các quy mô khác nhau.</dd></div></dl>
+ </div>
+</section>
+
+<section class="sec" id="s6" data-nav="Dự báo 2030">
+ <div class="sechead"><div class="no">06</div><div class="kicker">Học lại trên toàn bộ 1990–<span class="ly"></span></div><h2>Dự báo GDP đến năm 2030 và kịch bản giả định</h2></div>
+ <div class="ctl">
+  <label class="s">Mô hình <select id="fModel"><option value="holt" selected>Holt (ln GDP)</option><option value="poly">Hồi quy đa thức</option><option value="lin">Hồi quy tuyến tính</option><option value="loglin">Log-tuyến tính (tăng trưởng mũ)</option><option value="mlp">MLP 1–8–1</option></select></label>
+  <label>Bậc đa thức <input type="range" id="fDeg" min="1" max="6" step="1" value="2"><output id="fDegO">2</output></label>
+  <label>Tầm dự báo <input type="range" id="fH" min="1" max="10" step="1" value="5"><output id="fHO">5 năm</output></label>
+  <label>Kịch bản tăng GDP danh nghĩa <input type="range" id="fG" min="-2" max="14" step="0.5" value="8"><output id="fGO">8,0%</output></label>
+ </div>
+ <div class="cols">
+  <div class="fig"><div class="chart" id="cFc"></div><div class="legend" id="lgFc"></div><div class="cap" id="fcCap"></div></div>
+  <div><div class="readout" id="fRead"></div><div class="tw"><table id="fTable"></table></div>
+  <p class="note">Kịch bản giả định: GDP<sub><span class="ly"></span>+h</sub> = GDP<sub><span class="ly"></span></sub> × (1 + g)<sup>h</sup>. Giá trị mặc định của g là tốc độ tăng bình quân năm (CAGR) của GDP danh nghĩa 2015–<span class="ly"></span>: <b id="cagr"></b>. Đây là phép tính giả định, không phải dự báo chính thức.</p></div>
+ </div>
+</section>
+
+<section class="sec" id="s7" data-nav="Ứng dụng">
+ <div class="sechead"><div class="no">07</div><div class="kicker">Liên hệ Chương 4 · Ứng dụng thực tiễn</div><h2>Ứng dụng trong chính sách và kinh doanh</h2></div>
+ <div class="twocol dl"><dl>
+  <div><dt>1. Lập kế hoạch ngân sách và đầu tư công</dt><dd>Dự báo GDP danh nghĩa là đầu vào để ước thu ngân sách, tỷ lệ nợ công/GDP và quy mô đầu tư công trung hạn. Mô hình Holt kèm dải bất định cho phép lập phương án thấp, cơ sở và cao thay vì một con số duy nhất.</dd></div>
+  <div><dt>2. Theo dõi chuyển dịch cơ cấu</dt><dd>Tỷ trọng nông nghiệp giảm từ <span id="agr0"></span> xuống <span id="agr1"></span> GDP. K-means cho thấy các giai đoạn tự tách ra theo độ mở thương mại và FDI, giúp đánh giá chính sách theo từng giai đoạn thay vì gộp chung 36 năm.</dd></div>
+  <div><dt>3. Doanh nghiệp logistics và xuất nhập khẩu</dt><dd>Xuất khẩu đã vượt <span id="exp1"></span> GDP. Doanh nghiệp vận tải, cảng, kho bãi có thể dùng dự báo quy mô nền kinh tế và kịch bản tăng trưởng để ước nhu cầu vận chuyển và lên kế hoạch mở rộng năng lực.</dd></div>
+  <div><dt>4. Nhà đầu tư và ngân hàng</dt><dd>So sánh tốc độ của Việt Nam với các nước ASEAN (mục 02) và mối liên hệ FDI, xuất khẩu, GDP (mục 3.7 và 4.6) là bước sàng lọc ban đầu khi đánh giá rủi ro quốc gia.</dd></div>
+  <div><dt>5. Trợ lý AI phân tích số liệu mở</dt><dd>Quy trình trong trang (lấy dữ liệu qua API, làm sạch, EDA, mô hình, đánh giá, giải thích) là khung của một trợ lý phân tích: có thể nối thêm mô hình ngôn ngữ để tự viết nhận xét, miễn là con người kiểm tra lại từng con số.</dd></div>
+ </dl></div>
+</section>
+
+<section class="sec" id="s8" data-nav="Đạo đức và giới hạn">
+ <div class="sechead"><div class="no">08</div><div class="kicker">Liên hệ Chương 5 · Đạo đức, pháp lý, giới hạn</div><h2>Đạo đức dữ liệu và giới hạn của dự báo</h2></div>
+ <div class="cols even">
+ <div class="dl"><dl>
+  <div><dt>Thiên lệch của dữ liệu</dt><dd>GDP USD giá hiện hành chịu ảnh hưởng của tỷ giá: một năm tiền đồng mất giá làm GDP tính bằng USD tăng chậm dù sản lượng thực vẫn tăng. Số liệu được World Bank tổng hợp từ cơ quan thống kê quốc gia và có thể được điều chỉnh lại (ví dụ đợt đánh giá lại quy mô GDP năm 2019 của Tổng cục Thống kê). Kinh tế phi chính thức khó đo đầy đủ.</dd></div>
+  <div><dt>Dữ liệu ít, lịch sử ngắn</dt><dd>Chỉ có 36 điểm theo năm, 29 điểm để huấn luyện. Với lượng dữ liệu này, các mô hình phức tạp (đa thức bậc cao, MLP) rất dễ quá khớp; bảng ở mục 05 cho thấy điều đó bằng số.</dd></div>
+  <div><dt>Bất định của dự báo</dt><dd>Mọi mô hình ở đây đều giả định tương lai giống quá khứ. Chúng không biết trước chiến tranh thương mại, dịch bệnh, thiên tai hay thay đổi chính sách. Dải 95% của Holt chỉ phản ánh dao động thống kê trong quá khứ, nên bất định thực tế còn lớn hơn.</dd></div>
+ </dl></div>
+ <div class="dl"><dl>
+  <div><dt>Tương quan khác nhân quả</dt><dd>Hệ số của hồi quy bội không có nghĩa là "tăng FDI thêm 1 tỷ USD sẽ làm GDP tăng X tỷ USD". Kết luận chính sách cần phương pháp nhân quả và hiểu biết kinh tế, không chỉ một phương trình.</dd></div>
+  <div><dt>Minh bạch và trách nhiệm</dt><dd>Trang công bố nguồn, mã chỉ tiêu, cách chia tập và toàn bộ mã nguồn; notebook Python tái lập cùng kết quả. Một con số dự báo đưa ra công chúng phải kèm phương pháp, sai số và người chịu trách nhiệm.</dd></div>
+  <div><dt>Khung pháp lý</dt><dd>Dữ liệu World Bank dùng giấy phép CC BY 4.0, phải ghi nguồn. Theo cách tiếp cận rủi ro của EU AI Act (mục ch05), một công cụ dự báo vĩ mô phục vụ học tập thuộc nhóm rủi ro thấp; nếu dùng để ra quyết định phân bổ ngân sách ảnh hưởng tới người dân thì cần giám sát của con người và kiểm định độc lập. Trang không thu thập dữ liệu cá nhân nào.</dd></div>
+ </dl></div>
+ </div>
+ <div class="warn">Kết luận của nhóm: các dự báo trong trang là bài tập phương pháp, phục vụ học tập. Chúng không thay thế dự báo của cơ quan nhà nước hay tổ chức quốc tế.</div>
+</section>
+
+<section class="sec" id="s9" data-nav="Thuyết trình">
+ <div class="sechead"><div class="no">09</div><div class="kicker">7–10 phút · mọi thành viên cùng trình bày</div><h2>Hướng dẫn thuyết trình</h2></div>
+ <div class="ctl">
+  <label class="s">Số thành viên <select id="pN"><option>5</option><option selected>6</option><option>7</option></select></label>
+  <label class="s">Tổng thời gian <select id="pT"><option value="7">7 phút</option><option value="8">8 phút</option><option value="9" selected>9 phút</option><option value="10">10 phút</option></select></label>
+ </div>
+ <div class="tw"><table id="pTable"></table></div>
+ <p class="note">Mỗi người tự bấm thao tác demo của phần mình. Phần hỏi đáp: mỗi thành viên chuẩn bị trả lời cho chủ đề ở cột cuối.</p>
+</section>
+
+<section class="sec" id="s10" data-nav="Nguồn dữ liệu">
+ <div class="sechead"><div class="no">10</div><div class="kicker">Dữ liệu mở · tái lập được</div><h2>Nguồn dữ liệu và mã chỉ tiêu</h2></div>
+ <p>Dữ liệu lấy qua World Bank API v2 (<span class="mono">api.worldbank.org/v2/country/…/indicator/…?format=json</span>), bộ World Development Indicators, cập nhật <b class="lu2"></b>, tải ngày <b id="fetched"></b>, và nhúng thẳng vào trang. Không có con số nào được nhập tay. Cùng nguồn với bộ Kaggle <span class="mono">global-economic-indicators-20102025</span> trong notebook 1.3 của học phần, nhưng kéo dài từ 1990.</p>
+ <div class="tw"><table id="srcTable"></table></div>
+ <p class="note">Nước so sánh: Brunei, Campuchia, Indonesia, Lào, Malaysia, Myanmar, Philippines, Singapore, Thái Lan, Việt Nam. Giấy phép dữ liệu: CC BY 4.0, World Bank.</p>
+</section>

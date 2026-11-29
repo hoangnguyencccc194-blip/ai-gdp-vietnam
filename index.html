@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Phân tích GDP Việt Nam 1990–2025 bằng dữ liệu mở World Bank và các thuật toán học máy chạy trực tiếp trong trình duyệt.">
+<title>GDP Việt Nam 1990–2025 · Dữ liệu và thuật toán — Nhóm XX</title>
+<style>
+:root{--paper:#F3EFE6;--paper2:#EAE4D8;--ink:#1A1916;--ink2:#3B3934;--mut:#6E695F;--rule:#1A1916;--hair:#CFC7B8;
+--acc:#B42318;--acc-soft:rgba(180,35,24,.10);--g1:#1A1916;--g2:#7B756A;--g3:#B5AD9F;--plot:#F8F5EE}
+html.dark{--paper:#16150F;--paper2:#201F18;--ink:#ECE6D8;--ink2:#CFC8B8;--mut:#9C9585;--rule:#ECE6D8;--hair:#3A382F;
+--acc:#E8573F;--acc-soft:rgba(232,87,63,.14);--g1:#ECE6D8;--g2:#9C9585;--g3:#5E594E;--plot:#1B1A14}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth;scroll-padding-top:56px}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans","DejaVu Sans",sans-serif}
+.serif,h1,h2,h3,.kpi b,.big{font-family:"Noto Serif",Georgia,"Times New Roman","DejaVu Serif",serif}
+a{color:var(--acc)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px}
+/* masthead */
+.mast{border-bottom:3px double var(--rule);padding:14px 0 18px}
+.mast .top{display:flex;justify-content:space-between;align-items:center;gap:10px;font:600 .72em/1.3 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);border-bottom:1px solid var(--rule);padding-bottom:8px}
+.mast h1{font-size:clamp(1.9em,6.2vw,3.6em);line-height:1.04;letter-spacing:-.02em;margin:18px 0 10px;font-weight:700}
+.mast h1 em{font-style:normal;color:var(--acc)}
+.mast .dek{font-size:1.05em;color:var(--ink2);max-width:62ch;margin:0}
+.mast .by{margin-top:12px;font-size:.86em;color:var(--mut)}
+button,select,input{font:inherit;color:inherit}
+.tbtn{white-space:nowrap;flex:0 0 auto;border:1px solid var(--rule);background:transparent;padding:6px 10px;border-radius:0;cursor:pointer;font:600 .78em/1 ui-monospace,Menlo,monospace;letter-spacing:.06em;min-height:34px}
+/* nav */
+nav.toc{position:sticky;top:0;z-index:20;background:var(--paper);border-bottom:1px solid var(--rule)}
+nav.toc .wrap{display:flex;gap:0;overflow-x:auto;scrollbar-width:none}
+nav.toc .wrap::-webkit-scrollbar{display:none}
+nav.toc a{flex:0 0 auto;padding:12px 12px;text-decoration:none;color:var(--ink2);font-size:.86em;white-space:nowrap;border-right:1px solid var(--hair)}
+nav.toc a span{font:700 .9em ui-monospace,Menlo,monospace;color:var(--acc);margin-right:6px}
+nav.toc a.on{background:var(--ink);color:var(--paper)}
+/* sections */
+section.sec{padding:28px 0 8px;border-bottom:1px solid var(--rule)}
+.sechead{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:baseline;margin-bottom:14px}
+.sechead .no{font:700 2.4em/1 "Noto Serif",Georgia,serif;color:var(--acc);grid-row:span 2}
+.sechead h2{margin:0;font-size:clamp(1.35em,3.6vw,1.9em);line-height:1.15;letter-spacing:-.01em}
+.sechead .kicker{font:600 .74em/1.3 system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:var(--mut)}
+h3{font-size:1.15em;margin:22px 0 6px;padding-top:10px;border-top:1px solid var(--hair);line-height:1.3}
+h3 .n{font:700 .8em ui-monospace,Menlo,monospace;color:var(--acc);margin-right:8px}
+h4{margin:14px 0 4px;font-size:.82em;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
+p{margin:.4em 0 .8em;max-width:72ch}
+.lead{font-size:1.06em;color:var(--ink2)}
+.cols{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:880px){.cols{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}.cols.even{grid-template-columns:1fr 1fr}}
+.fig{margin:8px 0 14px}
+.fig .cap{font-size:.8em;color:var(--mut);border-top:1px solid var(--hair);padding-top:6px;margin-top:4px}
+.fig .cap b{color:var(--ink2)}
+.chart{position:relative;width:100%}
+.chart svg{display:block;width:100%;height:auto;background:var(--plot);border:1px solid var(--hair)}
+svg text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.ax{fill:var(--mut);font-size:11px}.gl{stroke:var(--hair);stroke-width:1}.zl{stroke:var(--ink);stroke-width:1}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--paper);font-size:12px;line-height:1.35;padding:6px 8px;display:none;z-index:5;white-space:nowrap}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.8em;color:var(--ink2);margin:4px 0}
+.legend i{display:inline-block;width:18px;height:0;border-top:2.5px solid;vertical-align:middle;margin-right:5px}
+.legend i.d{border-top-style:dashed}.legend i.sq{width:10px;height:10px;border:0}
+/* KPI ledger */
+.ledger{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:2px solid var(--rule)}
+@media(min-width:720px){.ledger{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.kpi{padding:12px 12px 10px 0;border-bottom:1px solid var(--hair);min-width:0}
+.kpi:not(:nth-child(2n)){border-right:1px solid var(--hair);padding-right:12px}
+@media(min-width:720px){.kpi{border-right:1px solid var(--hair);padding:12px 12px 10px}.kpi:nth-child(4n){border-right:0}.kpi:nth-child(4n+1){padding-left:0}}
+@media(max-width:719px){.kpi:nth-child(2n){padding-left:12px}}
+.kpi .l{font-size:.74em;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.kpi b{display:block;font-size:clamp(1.45em,4.6vw,2em);line-height:1.15;font-variant-numeric:tabular-nums;margin:4px 0 2px}
+.kpi b small{font-size:.5em;font-family:system-ui,sans-serif;color:var(--mut);font-weight:600}
+.kpi .d{font-size:.8em;color:var(--ink2)}.kpi .d .up{color:var(--acc);font-weight:700}
+.kpi svg{width:100%;height:26px;display:block;margin-top:4px}
+/* controls */
+.ctl{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:8px 0 10px;padding:10px 0;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair)}
+.ctl label{display:flex;align-items:center;gap:8px;font-size:.86em;color:var(--ink2);flex:1 1 220px;min-width:0}
+.ctl label.s{flex:0 0 auto}
+.ctl input[type=range]{flex:1;min-width:90px;accent-color:var(--acc);min-height:28px}
+.ctl output{font:700 .9em ui-monospace,Menlo,monospace;min-width:4.5ch;text-align:right;color:var(--ink)}
+.ctl select{border:1px solid var(--rule);background:var(--paper);padding:6px 8px;min-height:36px;border-radius:0}
+.btn{border:1px solid var(--rule);background:var(--paper);padding:8px 12px;min-height:40px;cursor:pointer;font-size:.86em;font-weight:600;border-radius:0}
+.btn.p{background:var(--ink);color:var(--paper)}
+.btn.a{background:var(--acc);border-color:var(--acc);color:#fff}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+/* tables */
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:6px 0 12px}
+table{border-collapse:collapse;width:100%;font-size:.88em}
+thead th{border-top:2px solid var(--rule);border-bottom:1px solid var(--rule);text-align:left;font-size:.78em;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);padding:7px 8px;white-space:nowrap}
+td{border-bottom:1px solid var(--hair);padding:7px 8px;vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.best td{background:var(--acc-soft)}tr.best td:first-child{box-shadow:inset 3px 0 0 var(--acc)}
+#mTable,#pTable,#srcTable{min-width:640px}#kmTable,#hTable,#fTable{min-width:430px}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.86em}
+.formula{font-family:"Noto Serif",Georgia,serif;font-size:1.02em;border-left:3px solid var(--acc);padding:8px 12px;margin:8px 0;background:var(--paper2);overflow-x:auto}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:0;border-top:1px solid var(--rule);margin:6px 0 10px}
+.readout div{padding:6px 8px 6px 0;border-bottom:1px solid var(--hair)}
+.readout span{display:block;font-size:.76em;color:var(--mut)}
+.readout b{font:700 1.02em ui-monospace,Menlo,monospace;font-variant-numeric:tabular-nums}
+.plain{border:1px solid var(--rule);padding:10px 14px;margin:10px 0;background:var(--paper)}
+.plain h4{margin-top:2px;color:var(--acc)}
+.plain p{margin:.3em 0}
+ol.steps{padding-left:1.3em;margin:.3em 0}ol.steps li{margin:.15em 0}
+.log{font:12px/1.5 ui-monospace,Menlo,monospace;max-height:170px;overflow:auto;border:1px solid var(--hair);padding:6px 8px;background:var(--plot);white-space:pre}
+.strip{display:grid;grid-template-columns:repeat(36,1fr);gap:1px;margin:6px 0}
+.strip div{height:26px;display:flex;align-items:flex-end;justify-content:center;font-size:9px;color:var(--paper)}
+.note{font-size:.84em;color:var(--mut)}
+.warn{border-left:3px solid var(--acc);padding:6px 12px;background:var(--acc-soft);font-size:.9em;margin:10px 0}
+.twocol{columns:1}@media(min-width:880px){.twocol{columns:2;column-gap:32px;column-rule:1px solid var(--hair)}}
+.twocol>*{break-inside:avoid}.dl>dl>div,.dl dl>div{break-inside:avoid;padding-bottom:4px}.nw{white-space:nowrap}
+.dl dt{font-weight:700;margin-top:10px}.dl dd{margin:2px 0 0 0;color:var(--ink2)}
+footer{padding:20px 0 40px;font-size:.82em;color:var(--mut)}
+.racebox{position:relative}
+@media(max-width:520px){body{font-size:15.5px}.sechead .no{font-size:1.9em}h3{font-size:1.05em}}
+@media print{nav.toc,.ctl,.btns,.tbtn{white-space:nowrap;flex:0 0 auto;display:none}section.sec{break-inside:avoid-page}}
+</style>
+</head>
+<body>
+<header class="mast"><div class="wrap">
+ <div class="top"><span>Sản phẩm thực tiễn · Trí tuệ nhân tạo và Ứng dụng · UTH</span><button class="tbtn" id="themeBtn" type="button" aria-label="Đổi giao diện sáng tối">NỀN TỐI</button></div>
+ <h1>Kinh tế Việt Nam 1990–2025: <em>ba mươi sáu năm</em> qua dữ liệu và thuật toán</h1>
+ <p class="dek">Số liệu thật của World Bank, sáu thuật toán viết bằng JavaScript thuần chạy ngay trên trang, và một bài dự báo GDP đến năm 2030 kèm phần bàn về giới hạn của chính dự báo đó.</p>
+ <div class="by">Nhóm XX · Hình thức B: ứng dụng web tương tác · Dữ liệu cập nhật <span id="lu"></span> · Chạy được khi mất mạng</div>
+</div></header>
+<nav class="toc" aria-label="Mục lục"><div class="wrap" id="toc"></div></nav>
+<main class="wrap">
+<section class="sec" id="s1" data-nav="Tổng quan">
+ <div class="sechead"><div class="no">01</div><div class="kicker">Bảng số liệu năm <span class="ly"></span></div><h2>Tổng quan nền kinh tế</h2></div>
+ <p class="lead" id="overviewLead"></p>
+ <div class="ledger" id="ledger"></div>
+ <p class="note">Mỗi ô là một chỉ tiêu World Bank của Việt Nam; đường nhỏ bên dưới là diễn biến 1990–<span class="ly"></span>. Tăng trưởng GDP tính theo giá so sánh (thực), còn GDP, GDP bình quân đầu người, FDI tính theo USD giá hiện hành.</p>
+</section>
+
+<section class="sec" id="s2" data-nav="Cuộc đua ASEAN">
+ <div class="sechead"><div class="no">02</div><div class="kicker">Biểu đồ động · 10 nước ASEAN</div><h2>Cuộc đua GDP trong ASEAN, 1990–<span class="ly"></span></h2></div>
+ <p>Mỗi thanh là GDP (USD giá hiện hành) của một nước. Giữa hai năm, giá trị được nội suy tuyến tính để thanh trượt mượt; thứ hạng được sắp xếp lại ở từng khung hình. Việt Nam tô màu nhấn.</p>
+ <div class="ctl">
+  <div class="btns"><button class="btn p" id="racePlay" type="button">Phát</button><button class="btn" id="raceReset" type="button">Về 1990</button></div>
+  <label>Năm <input type="range" id="raceYear" min="1990" max="2025" step="0.01" value="1990"><output id="raceYearO">1990</output></label>
+  <label class="s">Tốc độ <select id="raceSpeed"><option value="0.6">Chậm</option><option value="1" selected>Vừa</option><option value="2">Nhanh</option></select></label>
+  <label class="s">Thang <select id="raceScale"><option value="lin">Tuyến tính</option><option value="log">Logarit</option></select></label>
+ </div>
+ <div class="fig"><div class="chart racebox" id="race"></div><div class="cap"><b>Nguồn:</b> World Bank WDI, NY.GDP.MKTP.CD. <span id="raceNote"></span></div></div>
+</section>
+
+<section class="sec" id="s3" data-nav="Khám phá dữ liệu">
+ <div class="sechead"><div class="no">03</div><div class="kicker">EDA · Phân tích khám phá</div><h2>Khám phá dữ liệu Việt Nam</h2></div>
+ <div class="cols even">
+  <div class="fig"><h4>3.1 · Quy mô GDP, tỷ USD</h4><div class="chart" id="cGdp"></div><div class="cap">NY.GDP.MKTP.CD, giá hiện hành. Các năm 2008–2010 và 2020–2021 là hai lần đà tăng chậm lại.</div></div>
+  <div class="fig"><h4>3.2 · Tăng trưởng GDP thực, %/năm</h4><div class="chart" id="cGrowth"></div><div class="cap">NY.GDP.MKTP.KD.ZG. Đường ngang: trung bình cả giai đoạn. Cột màu nhấn: năm thấp nhất.</div></div>
+  <div class="fig"><h4>3.3 · GDP bình quân đầu người, USD</h4><div class="chart" id="cPc"></div><div class="cap">NY.GDP.PCAP.CD. Trục dọc logarit: đường thẳng nghĩa là tốc độ tăng phần trăm ổn định.</div></div>
+  <div class="fig"><h4>3.4 · Cơ cấu ngành, % GDP</h4><div class="chart" id="cSector"></div><div class="legend" id="lgSector"></div><div class="cap">NV.AGR / NV.IND / NV.SRV.TOTL.ZS. Ba ngành cộng lại chưa đủ 100% vì còn thuế sản phẩm trừ trợ cấp.</div></div>
+  <div class="fig"><h4>3.5 · FDI và xuất khẩu, % GDP</h4><div class="chart" id="cTrade"></div><div class="legend" id="lgTrade"></div><div class="cap">BX.KLT.DINV.WD.GD.ZS (trục trái, FDI) và NE.EXP.GNFS.ZS (trục phải, xuất khẩu hàng hoá và dịch vụ).</div></div>
+  <div class="fig"><h4>3.6 · Lạm phát giá tiêu dùng, %/năm</h4><div class="chart" id="cInf"></div><div class="cap">FP.CPI.TOTL.ZG. World Bank không có số liệu trước 1996.</div></div>
+ </div>
+ <h3><span class="n">3.7</span>Ma trận tương quan Pearson</h3>
+ <div class="cols">
+  <div class="fig"><div class="chart" id="cCorr"></div><div class="cap">Tính bằng JavaScript trên các năm <span id="corrYears"></span> (đủ cả 9 chỉ tiêu). Màu nhấn đậm: tương quan dương mạnh; xám đậm: tương quan âm mạnh. Chạm vào ô để xem giá trị.</div></div>
+  <div><div class="formula">r = Σ(xᵢ − x̄)(yᵢ − ȳ) / √[Σ(xᵢ − x̄)² · Σ(yᵢ − ȳ)²]</div>
+  <p id="corrText"></p>
+  <div class="warn">Tương quan cao chưa chứng minh quan hệ nhân quả. GDP và GDP đầu người tương quan gần 1 vì cùng chia cho dân số tăng chậm; FDI và xuất khẩu cùng tăng một phần vì cả hai đều theo quy mô nền kinh tế.</div></div>
+ </div>
+</section>
+
+<section class="sec" id="s4" data-nav="Thuật toán">
+ <div class="sechead"><div class="no">04</div><div class="kicker">Sáu thuật toán · JavaScript thuần · chạy từng bước</div><h2>Phòng thí nghiệm thuật toán</h2></div>
+ <p class="lead">Mọi mô hình dưới đây được viết tay, không gọi thư viện học máy. Tập huấn luyện là các năm 1990–2018, tập kiểm tra là 2019–<span class="ly"></span>; mô hình không được nhìn thấy tập kiểm tra khi học. Năm được chuẩn hoá thành s = (năm − 2008) / 18 để các phép tính ổn định.</p>
+
+ <h3><span class="n">4.1</span>Hồi quy tuyến tính bằng Gradient Descent</h3>
+ <div class="cols">
+  <div><div class="ctl">
+   <div class="btns"><button class="btn p" id="gdPlay" type="button">Chạy</button><button class="btn" id="gdStep" type="button">+1 bước</button><button class="btn" id="gdReset" type="button">Đặt lại</button></div>
+   <label>Tốc độ học η <input type="range" id="gdLr" min="0.02" max="1.2" step="0.02" value="0.3"><output id="gdLrO">0,30</output></label>
+  </div>
+  <div class="fig"><div class="chart" id="cGdFit"></div><div class="legend" id="lgGd"></div></div>
+  <div class="fig"><div class="chart" id="cGdLoss"></div><div class="cap">Hàm mất mát MSE theo từng bước (trục logarit). Thử η lớn hơn 1 để thấy thuật toán phân kỳ.</div></div></div>
+  <div><div class="readout" id="gdRead"></div>
+  <div class="formula">ŷ = w·s + b<br>L(w,b) = (1/n)·Σ(ŷᵢ − yᵢ)²<br>w ← w − η·(2/n)·Σ(ŷᵢ − yᵢ)·sᵢ<br>b ← b − η·(2/n)·Σ(ŷᵢ − yᵢ)</div>
+  <div class="plain"><h4>Giải thích ngắn</h4><p>Bắt đầu từ một đường thẳng nằm ngang. Ở mỗi bước, máy đo xem đường đang lệch so với các điểm thật bao nhiêu (độ dốc của hàm lỗi) rồi xoay và dịch đường một chút theo hướng làm lỗi giảm. Lặp lại vài trăm lần, đường thẳng dừng ở đúng vị trí mà phương trình chuẩn tính ra một lần.</p><p>Trong tính toán, GDP được chuẩn hoá z = (y − ȳ)/σ trên tập huấn luyện, sau đó đổi ngược về tỷ USD để vẽ.</p></div>
+  <h4>Nhật ký các bước</h4><div class="log" id="gdLog"></div></div>
+ </div>
+
+ <h3><span class="n">4.2</span>Hồi quy đa thức bằng phương trình chuẩn</h3>
+ <div class="cols">
+  <div><div class="ctl"><label>Bậc đa thức d <input type="range" id="polyDeg" min="1" max="6" step="1" value="2"><output id="polyDegO">2</output></label></div>
+  <div class="fig"><div class="chart" id="cPoly"></div><div class="legend" id="lgPoly"></div></div>
+  <div class="fig"><h4>Sai số trên tập kiểm tra theo bậc</h4><div class="chart" id="cPolyDeg"></div><div class="cap">Bậc càng cao, đường càng ôm sát tập huấn luyện nhưng có thể lệch xa ở các năm chưa thấy: hiện tượng quá khớp.</div></div></div>
+  <div><div class="formula">ŷ = β₀ + β₁s + β₂s² + … + β_d s^d<br>β = (XᵀX)⁻¹ Xᵀy</div>
+  <h4>Hệ số β tìm được</h4><div class="tw"><table id="polyCoef"></table></div>
+  <h4>Ma trận XᵀX</h4><div class="tw"><table id="polyXtX" class="mono"></table></div>
+  <div class="plain"><h4>Giải thích ngắn</h4><p>Thay vì đi từng bước như Gradient Descent, phương trình chuẩn giải thẳng một hệ phương trình để ra các hệ số tốt nhất. Ma trận X có mỗi hàng là một năm, mỗi cột là s mũ 0, 1, 2… Hệ được giải bằng phép khử Gauss có chọn phần tử trội, viết tay trong trang.</p></div></div>
+ </div>
+
+ <h3><span class="n">4.3</span>Làm mượt hàm mũ Holt trên ln(GDP)</h3>
+ <div class="cols">
+  <div><div class="ctl">
+   <label>α (mức) <input type="range" id="hA" min="0.05" max="0.95" step="0.05" value="0.5"><output id="hAO">0,50</output></label>
+   <label>β (xu hướng) <input type="range" id="hB" min="0.05" max="0.95" step="0.05" value="0.3"><output id="hBO">0,30</output></label>
+   <div class="btns"><button class="btn a" id="hBest" type="button">Tìm α, β tốt nhất</button></div>
+  </div>
+  <div class="fig"><div class="chart" id="cHolt"></div><div class="legend" id="lgHolt"></div></div>
+  <div class="fig"><h4>Lưới tìm kiếm: tổng bình phương sai số một bước trên tập huấn luyện</h4><div class="chart" id="cHoltGrid"></div><div class="cap">361 tổ hợp α, β từ 0,05 đến 0,95. Ô càng đậm sai số càng nhỏ (tô theo thứ hạng); ô viền là tổ hợp đang chọn. Chạm vào một ô để thử.</div></div></div>
+  <div><div class="readout" id="hRead"></div>
+  <div class="formula">ℓₜ = α·xₜ + (1 − α)(ℓₜ₋₁ + bₜ₋₁)<br>bₜ = β·(ℓₜ − ℓₜ₋₁) + (1 − β)·bₜ₋₁<br>x̂ₜ₊ₕ = ℓₜ + h·bₜ,  với x = ln(GDP)</div>
+  <div class="plain"><h4>Giải thích ngắn</h4><p>Holt giữ hai con số luôn được cập nhật: mức hiện tại và tốc độ tăng hiện tại. Mỗi năm mới, hai con số này được kéo một phần về phía dữ liệu vừa quan sát (α và β quyết định kéo mạnh hay nhẹ). Làm trên ln(GDP) nên "xu hướng" chính là tốc độ tăng phần trăm.</p></div>
+  <h4>Năm bước cuối của tập huấn luyện</h4><div class="tw"><table id="hTable"></table></div></div>
+ </div>
+
+ <h3><span class="n">4.4</span>Mạng nơ-ron MLP 1–8–1</h3>
+ <div class="cols">
+  <div><div class="ctl">
+   <div class="btns"><button class="btn p" id="mlpPlay" type="button">Huấn luyện</button><button class="btn" id="mlpReset" type="button">Khởi tạo lại</button></div>
+   <label class="s">Epoch <output id="mlpEp">0</output>/4000</label>
+  </div>
+  <div class="fig"><div class="chart" id="cMlp"></div><div class="legend" id="lgMlp"></div></div>
+  <div class="fig"><div class="chart" id="cMlpLoss"></div><div class="cap">MSE trên tập huấn luyện (đã chuẩn hoá), trục logarit.</div></div></div>
+  <div><div class="fig"><div class="chart" id="cMlpNet"></div><div class="cap">Sơ đồ mạng: độ dày nét tỉ lệ với |trọng số|, màu nhấn là trọng số dương.</div></div>
+  <div class="formula">hⱼ = tanh(w₁ⱼ·s + b₁ⱼ),  j = 1…8<br>ẑ = Σ w₂ⱼ·hⱼ + b₂<br>ln(GDP) = ẑ·σ + μ</div>
+  <div class="plain"><h4>Giải thích ngắn</h4><p>Tám "nơ-ron" ẩn, mỗi cái là một đường cong chữ S. Cộng có trọng số tám đường cong này lại sẽ tạo ra gần như mọi hình dạng. Trọng số khởi tạo ngẫu nhiên với hạt giống cố định 42 (nên ai chạy cũng ra cùng kết quả), rồi được chỉnh dần bằng lan truyền ngược và Gradient Descent, η = 0,1, 4000 epoch.</p><p>Điểm yếu: ngoài vùng dữ liệu đã học, đường cong chữ S bão hoà nên dự báo xa thường bị bẻ cong.</p></div>
+  <div class="readout" id="mlpRead"></div></div>
+ </div>
+
+ <h3><span class="n">4.5</span>K-means: chia các năm thành giai đoạn phát triển</h3>
+ <div class="cols">
+  <div><div class="ctl">
+   <label>Số cụm k <input type="range" id="kmK" min="2" max="5" step="1" value="3"><output id="kmKO">3</output></label>
+   <div class="btns"><button class="btn" id="kmInit" type="button">Khởi tạo k-means++</button><button class="btn p" id="kmStep" type="button">+1 vòng lặp</button><button class="btn" id="kmRun" type="button">Chạy đến hội tụ</button></div>
+  </div>
+  <div class="fig"><div class="chart" id="cKm"></div><div class="legend" id="lgKm"></div><div class="cap">Trục ngang: tăng trưởng GDP thực (%); trục dọc: xuất khẩu (% GDP). Dấu chữ thập là tâm cụm. Phân cụm dùng đủ 4 chiều, hình chỉ chiếu lên 2 chiều.</div></div>
+  <h4>Dải thời gian 1990–<span class="ly"></span> theo cụm</h4><div class="strip" id="kmStrip"></div></div>
+  <div><div class="readout" id="kmRead"></div>
+  <div class="formula">Gán: cụm(i) = argminⱼ ‖xᵢ − μⱼ‖²<br>Cập nhật: μⱼ = trung bình các điểm thuộc cụm j<br>Mục tiêu: J = Σᵢ ‖xᵢ − μ_cụm(i)‖²</div>
+  <div class="plain"><h4>Giải thích ngắn</h4><p>Mỗi năm là một điểm 4 chiều: tăng trưởng, FDI (% GDP), xuất khẩu (% GDP), tỷ trọng nông nghiệp, đã chuẩn hoá z-score. Thuật toán lặp hai việc: gán mỗi năm vào tâm gần nhất, rồi dời tâm về giữa nhóm của nó, cho tới khi không năm nào đổi nhóm. Đây là học không giám sát: không ai dán nhãn trước, các giai đoạn tự hiện ra.</p></div>
+  <h4>Đặc điểm các cụm</h4><div class="tw"><table id="kmTable"></table></div></div>
+ </div>
+
+ <h3><span class="n">4.6</span>Hồi quy bội: GDP theo xuất khẩu, FDI và dân số</h3>
+ <div class="cols">
+  <div class="fig"><div class="chart" id="cMulti"></div><div class="legend" id="lgMulti"></div><div class="cap">Đây là mô hình giải thích (nowcast): để ước GDP năm t, mô hình cần biết xuất khẩu, FDI và dân số của chính năm t. Vì vậy nó được đánh giá trên tập kiểm tra nhưng không dùng để dự báo đến 2030.</div></div>
+  <div><div class="formula">GDP = β₀ + β₁·z(Xuất khẩu) + β₂·z(FDI) + β₃·z(Dân số)</div>
+  <div class="tw"><table id="multiCoef"></table></div>
+  <div class="plain"><h4>Giải thích ngắn</h4><p>Mỗi biến được chuẩn hoá nên hệ số β cho biết: khi biến đó tăng thêm một độ lệch chuẩn, GDP dự đoán thay đổi bao nhiêu tỷ USD, giữ các biến khác cố định. Ba biến tương quan mạnh với nhau (đa cộng tuyến), nên dấu và độ lớn từng hệ số cần đọc thận trọng.</p></div></div>
+ </div>
+</section>
+
+<section class="sec" id="s5" data-nav="So sánh mô hình">
+ <div class="sechead"><div class="no">05</div><div class="kicker">Kiểm tra trên 2019–<span class="ly"></span></div><h2>So sánh mô hình trên tập kiểm tra</h2></div>
+ <p>Mỗi mô hình học trên 1990–2018 rồi dự đoán 2019–<span class="ly"></span>, so với GDP thật (tỷ USD). Dòng tô màu là mô hình có RMSE thấp nhất. Bậc đa thức theo thanh trượt ở mục 4.2.</p>
+ <div class="tw"><table id="mTable"></table></div>
+ <div class="fig"><div class="chart" id="cTest"></div><div class="legend" id="lgTest"></div><div class="cap">Đường đen đậm: GDP thật. Các đường còn lại: dự đoán của từng mô hình trên giai đoạn kiểm tra. Năm 2020–2021 có COVID-19, một cú sốc mà dữ liệu huấn luyện không chứa.</div></div>
+ <div class="twocol dl">
+  <dl><div><dt>MAE, sai số tuyệt đối trung bình</dt><dd>Trung bình |thật − dự đoán|, đơn vị tỷ USD. Dễ hiểu nhất: trung bình mỗi năm lệch bấy nhiêu tỷ.</dd></div>
+  <div><dt>RMSE, căn sai số bình phương trung bình</dt><dd>Giống MAE nhưng phạt nặng các năm lệch lớn.</dd></div>
+  <div><dt>R², hệ số xác định</dt><dd>1 − SS_res/SS_tot trên tập kiểm tra. Bằng 1 là hoàn hảo; âm nghĩa là còn kém hơn việc đoán bằng giá trị trung bình của chính giai đoạn kiểm tra.</dd></div>
+  <div><dt>MAPE, sai số phần trăm tuyệt đối trung bình</dt><dd>Trung bình |thật − dự đoán| / thật × 100%. So sánh được giữa các quy mô khác nhau.</dd></div></dl>
+ </div>
+</section>
+
+<section class="sec" id="s6" data-nav="Dự báo 2030">
+ <div class="sechead"><div class="no">06</div><div class="kicker">Học lại trên toàn bộ 1990–<span class="ly"></span></div><h2>Dự báo GDP đến năm 2030 và kịch bản giả định</h2></div>
+ <div class="ctl">
+  <label class="s">Mô hình <select id="fModel"><option value="holt" selected>Holt (ln GDP)</option><option value="poly">Hồi quy đa thức</option><option value="lin">Hồi quy tuyến tính</option><option value="loglin">Log-tuyến tính (tăng trưởng mũ)</option><option value="mlp">MLP 1–8–1</option></select></label>
+  <label>Bậc đa thức <input type="range" id="fDeg" min="1" max="6" step="1" value="2"><output id="fDegO">2</output></label>
+  <label>Tầm dự báo <input type="range" id="fH" min="1" max="10" step="1" value="5"><output id="fHO">5 năm</output></label>
+  <label>Kịch bản tăng GDP danh nghĩa <input type="range" id="fG" min="-2" max="14" step="0.5" value="8"><output id="fGO">8,0%</output></label>
+ </div>
+ <div class="cols">
+  <div class="fig"><div class="chart" id="cFc"></div><div class="legend" id="lgFc"></div><div class="cap" id="fcCap"></div></div>
+  <div><div class="readout" id="fRead"></div><div class="tw"><table id="fTable"></table></div>
+  <p class="note">Kịch bản giả định: GDP<sub><span class="ly"></span>+h</sub> = GDP<sub><span class="ly"></span></sub> × (1 + g)<sup>h</sup>. Giá trị mặc định của g là tốc độ tăng bình quân năm (CAGR) của GDP danh nghĩa 2015–<span class="ly"></span>: <b id="cagr"></b>. Đây là phép tính giả định, không phải dự báo chính thức.</p></div>
+ </div>
+</section>
+
+<section class="sec" id="s7" data-nav="Ứng dụng">
+ <div class="sechead"><div class="no">07</div><div class="kicker">Liên hệ Chương 4 · Ứng dụng thực tiễn</div><h2>Ứng dụng trong chính sách và kinh doanh</h2></div>
+ <div class="twocol dl"><dl>
+  <div><dt>1. Lập kế hoạch ngân sách và đầu tư công</dt><dd>Dự báo GDP danh nghĩa là đầu vào để ước thu ngân sách, tỷ lệ nợ công/GDP và quy mô đầu tư công trung hạn. Mô hình Holt kèm dải bất định cho phép lập phương án thấp, cơ sở và cao thay vì một con số duy nhất.</dd></div>
+  <div><dt>2. Theo dõi chuyển dịch cơ cấu</dt><dd>Tỷ trọng nông nghiệp giảm từ <span id="agr0"></span> xuống <span id="agr1"></span> GDP. K-means cho thấy các giai đoạn tự tách ra theo độ mở thương mại và FDI, giúp đánh giá chính sách theo từng giai đoạn thay vì gộp chung 36 năm.</dd></div>
+  <div><dt>3. Doanh nghiệp logistics và xuất nhập khẩu</dt><dd>Xuất khẩu đã vượt <span id="exp1"></span> GDP. Doanh nghiệp vận tải, cảng, kho bãi có thể dùng dự báo quy mô nền kinh tế và kịch bản tăng trưởng để ước nhu cầu vận chuyển và lên kế hoạch mở rộng năng lực.</dd></div>
+  <div><dt>4. Nhà đầu tư và ngân hàng</dt><dd>So sánh tốc độ của Việt Nam với các nước ASEAN (mục 02) và mối liên hệ FDI, xuất khẩu, GDP (mục 3.7 và 4.6) là bước sàng lọc ban đầu khi đánh giá rủi ro quốc gia.</dd></div>
+  <div><dt>5. Trợ lý AI phân tích số liệu mở</dt><dd>Quy trình trong trang (lấy dữ liệu qua API, làm sạch, EDA, mô hình, đánh giá, giải thích) là khung của một trợ lý phân tích: có thể nối thêm mô hình ngôn ngữ để tự viết nhận xét, miễn là con người kiểm tra lại từng con số.</dd></div>
+ </dl></div>
+</section>
+
+<section class="sec" id="s8" data-nav="Đạo đức và giới hạn">
+ <div class="sechead"><div class="no">08</div><div class="kicker">Liên hệ Chương 5 · Đạo đức, pháp lý, giới hạn</div><h2>Đạo đức dữ liệu và giới hạn của dự báo</h2></div>
+ <div class="cols even">
+ <div class="dl"><dl>
+  <div><dt>Thiên lệch của dữ liệu</dt><dd>GDP USD giá hiện hành chịu ảnh hưởng của tỷ giá: một năm tiền đồng mất giá làm GDP tính bằng USD tăng chậm dù sản lượng thực vẫn tăng. Số liệu được World Bank tổng hợp từ cơ quan thống kê quốc gia và có thể được điều chỉnh lại (ví dụ đợt đánh giá lại quy mô GDP năm 2019 của Tổng cục Thống kê). Kinh tế phi chính thức khó đo đầy đủ.</dd></div>
+  <div><dt>Dữ liệu ít, lịch sử ngắn</dt><dd>Chỉ có 36 điểm theo năm, 29 điểm để huấn luyện. Với lượng dữ liệu này, các mô hình phức tạp (đa thức bậc cao, MLP) rất dễ quá khớp; bảng ở mục 05 cho thấy điều đó bằng số.</dd></div>
+  <div><dt>Bất định của dự báo</dt><dd>Mọi mô hình ở đây đều giả định tương lai giống quá khứ. Chúng không biết trước chiến tranh thương mại, dịch bệnh, thiên tai hay thay đổi chính sách. Dải 95% của Holt chỉ phản ánh dao động thống kê trong quá khứ, nên bất định thực tế còn lớn hơn.</dd></div>
+ </dl></div>
+ <div class="dl"><dl>
+  <div><dt>Tương quan khác nhân quả</dt><dd>Hệ số của hồi quy bội không có nghĩa là "tăng FDI thêm 1 tỷ USD sẽ làm GDP tăng X tỷ USD". Kết luận chính sách cần phương pháp nhân quả và hiểu biết kinh tế, không chỉ một phương trình.</dd></div>
+  <div><dt>Minh bạch và trách nhiệm</dt><dd>Trang công bố nguồn, mã chỉ tiêu, cách chia tập và toàn bộ mã nguồn; notebook Python tái lập cùng kết quả. Một con số dự báo đưa ra công chúng phải kèm phương pháp, sai số và người chịu trách nhiệm.</dd></div>
+  <div><dt>Khung pháp lý</dt><dd>Dữ liệu World Bank dùng giấy phép CC BY 4.0, phải ghi nguồn. Theo cách tiếp cận rủi ro của EU AI Act (mục ch05), một công cụ dự báo vĩ mô phục vụ học tập thuộc nhóm rủi ro thấp; nếu dùng để ra quyết định phân bổ ngân sách ảnh hưởng tới người dân thì cần giám sát của con người và kiểm định độc lập. Trang không thu thập dữ liệu cá nhân nào.</dd></div>
+ </dl></div>
+ </div>
+ <div class="warn">Kết luận của nhóm: các dự báo trong trang là bài tập phương pháp, phục vụ học tập. Chúng không thay thế dự báo của cơ quan nhà nước hay tổ chức quốc tế.</div>
+</section>
+
+<section class="sec" id="s9" data-nav="Thuyết trình">
+ <div class="sechead"><div class="no">09</div><div class="kicker">7–10 phút · mọi thành viên cùng trình bày</div><h2>Hướng dẫn thuyết trình</h2></div>
+ <div class="ctl">
+  <label class="s">Số thành viên <select id="pN"><option>5</option><option selected>6</option><option>7</option></select></label>
+  <label class="s">Tổng thời gian <select id="pT"><option value="7">7 phút</option><option value="8">8 phút</option><option value="9" selected>9 phút</option><option value="10">10 phút</option></select></label>
+ </div>
+ <div class="tw"><table id="pTable"></table></div>
+ <p class="note">Mỗi người tự bấm thao tác demo của phần mình. Phần hỏi đáp: mỗi thành viên chuẩn bị trả lời cho chủ đề ở cột cuối.</p>
+</section>
+
+<section class="sec" id="s10" data-nav="Nguồn dữ liệu">
+ <div class="sechead"><div class="no">10</div><div class="kicker">Dữ liệu mở · tái lập được</div><h2>Nguồn dữ liệu và mã chỉ tiêu</h2></div>
+ <p>Dữ liệu lấy qua World Bank API v2 (<span class="mono">api.worldbank.org/v2/country/…/indicator/…?format=json</span>), bộ World Development Indicators, cập nhật <b class="lu2"></b>, tải ngày <b id="fetched"></b>, và nhúng thẳng vào trang. Không có con số nào được nhập tay. Cùng nguồn với bộ Kaggle <span class="mono">global-economic-indicators-20102025</span> trong notebook 1.3 của học phần, nhưng kéo dài từ 1990.</p>
+ <div class="tw"><table id="srcTable"></table></div>
+ <p class="note">Nước so sánh: Brunei, Campuchia, Indonesia, Lào, Malaysia, Myanmar, Philippines, Singapore, Thái Lan, Việt Nam. Giấy phép dữ liệu: CC BY 4.0, World Bank.</p>
+</section>
+
+</main>
+<footer class="wrap"><p>NhomXX_SanPham.html · Một tệp duy nhất, không dùng thư viện ngoài, không cần Internet. Biểu đồ vẽ bằng SVG, thuật toán viết bằng JavaScript thuần. Notebook đối chiếu: <span class="mono">GDP_VN_ML.ipynb</span> (scikit-learn, NumPy).</p></footer>
+<div class="tip" id="tip"></div>
+<script>
+const DATA={"years":[1990,1991,1992,1993,1994,1995,1996,1997,1998,1999,2000,2001,2002,2003,2004,2005,2006,2007,2008,2009,2010,2011,2012,2013,2014,2015,2016,2017,2018,2019,2020,2021,2022,2023,2024,2025],"vn":{"BX.KLT.DINV.CD.WD":[180000000.0,375190278.0,473945856.0,926303715.0,1944515936.0,1780400000.0,2395000000.0,2220000000.0,1671000000.0,1412000000.0,1298000000.0,1300000000.0,1400000000.0,1450000000.0,1610000000.0,1954000000.0,2400000000.0,6700000000.0,9579000000.0,7600000000.0,8000000000.0,7430000000.0,8368000000.0,8900000000.0,9200000000.0,11800000000.0,12600000000.0,14100000000.0,15500000000.0,16120000000.0,15800000000.0,15660000000.0,17900000000.0,18500000000.0,20170000000.0,21990000000.0],"BX.KLT.DINV.WD.GD.ZS":[2.78132276010011,3.90279679984311,4.80334777518942,7.02759256453564,11.9394828341112,8.58596585460392,9.71308063712156,8.2700967582097,6.14121440264586,4.92266345680124,4.16392407955693,3.97733545270572,3.99268705133996,3.66601229989583,3.54408107288199,3.39040363930871,3.61600090432522,8.65471771434805,9.6630390545572,7.16881988884276,5.4347392933443,4.30487434902161,4.27832287681174,4.16454517277325,3.94086189051961,4.93190773329022,4.90089302916746,5.01148721749681,4.99828319622328,4.821074861051,4.55836196782424,4.27314566190187,4.32947308910883,4.26458856546888,4.23450755062236,4.27241480079657],"FP.CPI.TOTL.ZG":[null,null,null,null,null,null,5.67499999999991,3.20952606261374,7.26619804400963,4.11710235771735,-1.7103372785111,-0.43154451172818,3.83082838168467,3.23464817293925,7.75494748709606,8.28457243128667,7.41801715108469,8.34444889773846,23.1154483474477,6.71698269988631,9.20746648778412,18.6777322770706,9.09470339557192,6.59267475899192,4.08455446637624,0.631200905175684,2.66824816969082,3.52025688811617,3.53962805942641,2.79582367452243,3.22093436652514,1.83471554810461,3.15650749963111,3.25289282667662,3.62109273885843,3.30999314219739],"NE.EXP.GNFS.CD":[2332325664.6457,2971976968.94483,3428344546.99355,3785936655.43334,5539525589.2744,6804127645.72674,10077135261.0313,11570361482.9776,12203044874.8869,14332147613.4295,16808688578.4482,17997102361.0826,19193787586.6357,22415697835.6912,27134530700.4954,36712091514.5168,44944777029.2449,54591007520.8979,69724976613.6576,66374595300.6651,79747480852.5934,105593919857.799,124149069364.149,142758439316.46,162478898406.019,174473996313.379,190526869544.715,230041803530.193,261802606599.096,284737397482.992,292479899128.741,343937314545.796,386241068014.827,376268017649.38,429484097216.943,505661231330.217],"NE.EXP.GNFS.ZS":[36.0386136391372,30.9150393380004,34.7455958184055,28.7227826669423,34.0131286444039,32.8128553339566,40.8684874244585,43.1027067530124,44.8483033762953,49.9662459731661,53.9214970089166,55.0619332820827,54.7391336880928,56.6732579147533,59.7310414143857,63.6994926701393,67.7168143260187,70.517874602272,70.3366919402715,62.6088840664865,54.1758459668515,61.1801557211956,63.4739249038633,66.8004459919109,69.5985759502054,72.9228518369495,74.1072862556183,81.7625218355655,84.4234560833365,85.1575874073411,84.381598008957,93.8502071275575,93.420129043511,86.7366640875238,90.1662693374998,98.2444078637672],"NV.AGR.TOTL.ZS":[38.73674174711,40.4891339773424,33.9385879202403,29.8699539420211,27.4278288729318,27.1826887789875,27.7588260377303,25.7717067944634,25.7807804064629,25.4344379935091,24.5345819955349,23.2410475903552,23.0294421776834,22.5424367056108,21.8076993514673,19.2999788840494,18.7267854535521,18.655099701709,20.4131439246507,19.1684598670425,15.3750906872381,16.2591484896283,16.199507640393,15.2156122465127,14.8803489262722,14.4747261789547,13.8182553730866,12.9298794852362,12.3066684310428,11.7845285540387,12.6554035685556,12.6030904652745,11.8802998248459,11.8713266425191,12.0289339019357,11.6440301326976],"NV.IND.TOTL.ZS":[22.6742938863068,23.7944385779655,27.2635978721094,28.9003122816524,28.8684508272934,28.755919822449,29.7298886912026,32.0751347955985,32.4912677242346,34.4947517390022,36.7307753268455,38.1294216644677,38.4866787864761,39.4700078083864,40.2087495299221,38.1311399002846,38.5847310338981,38.5116248479069,37.0776963788801,37.3881863793419,33.0228771360005,34.580408780539,35.8602323946766,35.575150437736,35.2985684880333,34.2665466382117,34.1152288612372,35.3903640729728,36.5424334086447,36.8031368977554,36.7437132938801,37.3915192469302,38.482361279715,37.5932883534337,37.5162935306841,37.6491235864782],"NV.SRV.TOTL.ZS":[38.5889643665832,35.7164274446921,38.7978142076503,41.2297337763265,43.7037202997748,44.0613913985635,42.5112852710671,42.153158409938,41.7279518693026,40.0708102674888,38.7346426776196,38.6295307451771,38.4838790358405,37.9875554860028,37.9835511186106,42.5688812156661,42.6884835125499,42.8332754503841,42.5091596964692,43.4433537536156,40.6273720032231,38.9070145300747,39.1188401087315,40.542010129242,40.9236092881482,42.1930087721287,42.8544900073075,42.5807243141144,42.1709178908888,42.4687227777403,41.8311604395691,41.2574400803721,41.1356424803034,42.280320467255,42.3541982658904,42.7438415027506],"NY.GDP.MKTP.CD":[6471740805.56984,9613369520.41885,9866990236.43587,13180953598.1716,16286433533.3228,20736164458.9505,24657470574.7501,26843700441.5482,27209602050.0452,28683659006.7752,31172518403.3162,32685198808.5549,35064105500.8344,39552513231.9169,45427854693.2554,57633255738.1992,66371664817.0436,77414425532.2452,99130304099.1274,106014659565.214,147201173196.979,172595049183.925,195590661129.249,213708811665.34,233451469642.519,239258328381.741,257096001177.982,281353605986.903,310106478394.659,334365270496.667,346615738537.796,366474752771.009,413445230668.578,433805036898.465,476324572783.807,514697215165.065],"NY.GDP.MKTP.KD.ZG":[5.10091813908369,5.96084393218912,8.64604745934572,8.07273065739605,8.83898095245374,9.54048017491264,9.34001749939179,8.1520841433542,5.76445545848843,4.77358688344989,6.78731640463151,6.19289331233377,6.32082099160833,6.89906349055258,7.53641060890386,7.54724772895918,6.97795481056711,7.12950448605439,5.66177120891362,5.39789754014181,6.42324482239482,6.41316889681683,5.5045447041189,5.55351081026072,6.42224312118567,6.98715430598611,6.69000892660424,6.94019037359206,7.46500685572751,7.35926270105006,2.86541320912272,2.55372852648131,8.53750041218142,4.97865959483225,7.03955197123018,8.01882998978245],"NY.GDP.PCAP.CD":[98.7983370311401,143.715270231936,144.549392371677,189.418573584332,229.857787265757,287.802661028593,337.051231790277,361.643884085566,361.350928411167,375.994455900496,404.029784055118,419.205677580901,445.132861817313,497.117089249256,565.452284586212,710.746759994861,807.756645117054,925.640338348717,1163.83195772873,1226.16976051536,1683.16182443979,1950.92504174913,2185.11767654291,2359.51736472828,2546.38464459903,2577.56885340113,2735.0604380416,2956.10992127753,3222.31003125366,3440.90025375434,3534.03953482647,3704.1935590038,4147.69777213621,4322.82572261566,4716.6599379632,5065.99091899299],"SP.POP.TOTL":[65504552.0,66891775.0,68260337.0,69586384.0,70854391.0,72049940.0,73156447.0,74226889.0,75299660.0,76287452.0,77154011.0,77969361.0,78772224.0,79563777.0,80338971.0,81088313.0,82167897.0,83633375.0,85175788.0,86460018.0,87455152.0,88468314.0,89510356.0,90573104.0,91679578.0,92823254.0,94000117.0,95176977.0,96237319.0,97173776.0,98079191.0,98935098.0,99680655.0,100352192.0,100987686.0,101598527.0]},"asean":{"Brunei":[6039881086.68157,6284497293.85546,6327966435.17026,6203339912.15448,6467782517.72242,7700144069.1419,7663377306.04996,7793034376.20807,5550846019.54348,6309070377.5966,6570999087.56742,6096155767.38145,6333082875.56937,7167725261.92713,8619178773.51458,10547202620.5286,12644616418.691,13432029484.4012,15926456515.0049,11912904509.8582,13707121038.4383,18524791062.657,19048443340.7732,18094148098.6536,17097797386.0336,12930296870.1247,11400266044.6651,12128168045.1245,13566908391.0895,13469235364.7032,12005799653.9835,14006496617.4458,16681536466.7183,15095084656.1634,15340808592.48,15031980994.1121],"Campuchia":[1402541176.5121,2054974089.3643,2491486594.18917,2533727592.04165,2791435272.26653,3441205692.9166,3506695719.57259,3443413388.65696,3120425502.66241,3517242477.2548,3694168979.32019,4145665969.92864,4501227626.62752,5046693484.31767,5883297159.87352,7066296463.3598,8350531016.65753,10127916459.8983,12174303999.0812,12502901169.7377,13808673288.0696,16032622023.8265,17826536699.8016,19807135252.8649,22041463967.9009,24174170369.0738,26556545153.3573,29355665909.7905,33145892168.8958,36685356407.7206,34818073901.4851,36790163687.4421,39994532959.6074,42335646895.7984,46352647037.2406,51267065842.9641],"Indonesia":[106140727333.636,116621996217.133,128026966579.964,158006700301.533,176892143931.505,202132028723.115,227369679374.973,215748998609.635,95445547872.715,140001351215.462,165021012077.81,160446947784.909,195660611165.183,234772463823.808,256836875295.452,285868619196.085,364570515618.357,432216737774.861,510228634992.258,539580085612.401,755094157621.936,892969104563.171,917869913332.649,912524136718.018,890814755533.537,860854232686.214,931877364037.698,1015618744159.73,1042271532988.63,1119099871350.2,1059054842698.48,1186509691086.73,1319101183380.15,1371166925749.88,1396301788461.69,1445642584163.81],"Lào":[865559879.400406,1028087972.31085,1127806944.61513,1327748689.88094,1543606345.11684,1763536304.53964,1873671550.34636,1747011857.33107,1280177838.71905,1454430642.44959,1731198022.46763,1768619058.34647,1758176653.07746,2023324407.28414,2366398119.86321,2735558734.7379,3455030060.9785,4223152739.04052,5446433157.40114,5836137329.63305,7131771014.70456,8750104617.17303,10192846339.4029,11983252626.5452,13279245886.3854,14426380125.6488,15912501722.6143,17071155481.4994,18141641089.7963,18740561512.5555,18981805250.2424,18827148530.9347,15468785203.7532,15843155731.2552,16502933121.3379,18302970218.5902],"Malaysia":[44024585239.6137,49143148094.2683,59167550162.956,66894966968.9736,74478356957.7808,88705342902.7113,100855393910.486,100005323301.867,72167498980.8398,79148421052.6316,93789736842.1053,92783947368.4211,100845526315.789,110202368421.053,124749473684.211,143534405818.501,162692258307.056,193549569477.733,230811614370.384,202257453036.641,255017638455.59,297951668674.835,314443047642.111,323276235524.415,338066095097.254,301355266964.947,301256033870.334,319109094160.343,358788845712.53,365177721021.516,337456163961.211,373784553029.978,407830525989.553,399949418752.657,422227005428.688,472193128644.597],"Myanmar":[2115193513.29556,2069832686.98061,2411552288.76212,3163020034.63637,4432257173.6492,5289174942.53404,6123556716.81329,4722288495.66085,6459461639.30243,8486832800.88498,8905066163.58643,6477790688.22844,6777632512.0781,10467109977.6717,10567354056.4049,11986972418.5103,14502553709.8303,20182477480.5512,31862554101.9378,36906181380.8127,49540813342.4834,59977326085.9908,59937796648.2158,60269732854.827,65531374199.6663,59607290407.6191,63298361996.2153,66053040483.0016,67860515989.517,75065106227.6892,79006113643.1906,66345291160.1683,62253049891.6449,66757619000.0,74068349523.8095,81665773809.5238],"Philippines":[50508286641.5746,51784144942.727,60422328242.1803,62036529147.1831,73159336915.2718,84644328727.4825,94648084429.0341,94106317565.0846,74492416329.9142,85640171045.1254,83669788376.9213,78921234457.5487,84307345887.543,87039092974.2272,95001999685.3314,107419977318.166,127652926368.069,155980408673.403,181624626327.361,175974755881.372,208368893151.144,234216730291.32,261920540962.63,283902828588.718,297483555338.044,306445871242.322,318627003016.731,328480736802.76,346841896587.313,376823402239.136,361751145451.597,394087359848.11,404353369604.631,437055627245.138,461671157904.74,487086123720.417],"Singapore":[36144336768.7023,45466164978.2923,52131320032.8797,60603815716.2653,73688724431.1412,87812540788.4293,96293086513.0872,100123787215.299,85728207781.7785,86286849754.8905,96076539925.7409,89793790669.6515,92538372869.6942,97646401095.6369,115033593101.049,127807848728.398,148627286361.351,180941701357.97,193617323539.203,194150283771.566,239807980591.24,279356499090.458,295092888076.589,307576360584.992,314863580758.455,307998545269.398,320759207438.623,344795119213.571,377976367877.038,376827390962.044,351226533656.292,441110903524.645,514252535238.749,511181761243.76,572877260178.427,603869516998.738],"Thái Lan":[85343190719.0107,98234714971.0612,111452746517.655,128889262951.157,146683778959.101,169278916592.843,183035237429.281,150180456565.728,113675596787.738,126669211778.94,126392224253.794,120296476180.402,134300904400.022,152280615245.887,172895685154.658,189318408468.595,221758296021.621,262942621455.053,291382982430.951,281710630187.319,341104766329.17,370818739623.622,397558325278.579,420333654592.547,407339040197.651,401296238228.084,413366349747.508,456356813536.764,506754208404.485,543976691793.886,500274927778.532,506049783824.94,495691837308.033,517013369475.121,529385520941.539,577009981112.015],"Việt Nam":[6471740805.56984,9613369520.41885,9866990236.43587,13180953598.1716,16286433533.3228,20736164458.9505,24657470574.7501,26843700441.5482,27209602050.0452,28683659006.7752,31172518403.3162,32685198808.5549,35064105500.8344,39552513231.9169,45427854693.2554,57633255738.1992,66371664817.0436,77414425532.2452,99130304099.1274,106014659565.214,147201173196.979,172595049183.925,195590661129.249,213708811665.34,233451469642.519,239258328381.741,257096001177.982,281353605986.903,310106478394.659,334365270496.667,346615738537.796,366474752771.009,413445230668.578,433805036898.465,476324572783.807,514697215165.065]},"meta":{"BX.KLT.DINV.CD.WD":{"name":"Foreign direct investment, net inflows (BoP, current US$)","lastupdated":"2026-11-11"},"BX.KLT.DINV.WD.GD.ZS":{"name":"Foreign direct investment, net inflows (% of GDP)","lastupdated":"2026-11-11"},"FP.CPI.TOTL.ZG":{"name":"Inflation, consumer prices (annual %)","lastupdated":"2026-11-11"},"NE.EXP.GNFS.CD":{"name":"Exports of goods and services (current US$)","lastupdated":"2026-11-11"},"NE.EXP.GNFS.ZS":{"name":"Exports of goods and services (% of GDP)","lastupdated":"2026-11-11"},"NV.AGR.TOTL.ZS":{"name":"Agriculture, forestry, and fishing, value added (% of GDP)","lastupdated":"2026-11-11"},"NV.IND.TOTL.ZS":{"name":"Industry (including construction), value added (% of GDP)","lastupdated":"2026-11-11"},"NV.SRV.TOTL.ZS":{"name":"Services, value added (% of GDP)","lastupdated":"2026-11-11"},"NY.GDP.MKTP.CD":{"name":"GDP (current US$)","lastupdated":"2026-11-11"},"NY.GDP.MKTP.KD.ZG":{"name":"GDP growth (annual %)","lastupdated":"2026-11-11"},"NY.GDP.PCAP.CD":{"name":"GDP per capita (current US$)","lastupdated":"2026-11-11"},"SP.POP.TOTL":{"name":"Population, total","lastupdated":"2026-11-11"}},"fetched":"2026-11-29"};
+</script>
+<script>
+"use strict";
+/* ========== tiện ích ========== */
+const $=id=>document.getElementById(id);
+const YRS=DATA.years, N=YRS.length, LAST=YRS[N-1], TRAIN_END=2018;
+const V=c=>DATA.vn[c];
+const GDP=V('NY.GDP.MKTP.CD').map(v=>v/1e9);
+const nf=(v,d=1)=>v==null||!isFinite(v)?'—':v.toLocaleString('vi-VN',{minimumFractionDigits:d,maximumFractionDigits:d});
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const NS='http://www.w3.org/2000/svg';
+function el(tag,attrs,parent,text){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;if(parent)parent.appendChild(e);return e}
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const sOf=y=>(y-2008)/18;
+const mean=a=>a.reduce((s,v)=>s+v,0)/a.length;
+const stdp=a=>{const m=mean(a);return Math.sqrt(a.reduce((s,v)=>s+(v-m)*(v-m),0)/a.length)};
+function metrics(y,p){const n=y.length,m=mean(y);let ae=0,se=0,st=0,pe=0;for(let i=0;i<n;i++){const e=y[i]-p[i];ae+=Math.abs(e);se+=e*e;st+=(y[i]-m)**2;pe+=Math.abs(e/y[i])}
+ return{MAE:ae/n,RMSE:Math.sqrt(se/n),R2:1-se/st,MAPE:pe/n*100}}
+/* giải hệ Ax=b bằng khử Gauss chọn phần tử trội */
+function solve(A,b){const n=b.length,M=A.map((r,i)=>[...r,b[i]]);
+ for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;[M[c],M[p]]=[M[p],M[c]];
+  for(let r=c+1;r<n;r++){const f=M[r][c]/M[c][c];for(let k=c;k<=n;k++)M[r][k]-=f*M[c][k]}}
+ const x=new Array(n).fill(0);for(let r=n-1;r>=0;r--){let s=M[r][n];for(let k=r+1;k<n;k++)s-=M[r][k]*x[k];x[r]=s/M[r][r]}return x}
+function normalEq(X,y){const p=X[0].length,A=[...Array(p)].map(()=>new Array(p).fill(0)),b=new Array(p).fill(0);
+ for(let i=0;i<X.length;i++)for(let a=0;a<p;a++){b[a]+=X[i][a]*y[i];for(let c=0;c<p;c++)A[a][c]+=X[i][a]*X[i][c]}return{beta:solve(A,b),XtX:A}}
+/* ========== mô hình (giống hệt gdp_models.py) ========== */
+const vander=(yrs,d)=>yrs.map(y=>{const s=sOf(y),r=[];for(let k=0;k<=d;k++)r.push(s**k);return r});
+function polyFit(yrs,y,d){return normalEq(vander(yrs,d),y)}
+function polyPred(beta,yrs){return vander(yrs,beta.length-1).map(r=>r.reduce((s,v,k)=>s+v*beta[k],0))}
+function loglinFit(yrs,y){return polyFit(yrs,y.map(Math.log),1).beta}
+function loglinPred(b,yrs){return polyPred(b,yrs).map(Math.exp)}
+function holtRun(x,a,b,trace){let l=x[0],t=x[1]-x[0],sse=0;const tr=[];
+ for(let i=1;i<x.length;i++){const f=l+t,e=x[i]-f;sse+=e*e;const ln=a*x[i]+(1-a)*(l+t);t=b*(ln-l)+(1-b)*t;l=ln;if(trace)tr.push({i,x:x[i],f,e,l,t})}
+ return{l,t,sse,tr}}
+function holtModel(y,a,b){const x=y.map(Math.log),r=holtRun(x,a,b,true);return{alpha:a,beta:b,level:r.l,trend:r.t,sse:r.sse,sigma:Math.sqrt(r.sse/(x.length-1)),trace:r.tr}}
+function holtGrid(y){const x=y.map(Math.log),G=[];let best=null;
+ for(let i=1;i<20;i++){const row=[];for(let j=1;j<20;j++){const a=i/20,b=j/20,s=holtRun(x,a,b).sse;row.push(s);if(!best||s<best.sse-1e-12)best={a,b,sse:s}}G.push(row)}return{G,best}}
+function holtFit(y){const g=holtGrid(y);return holtModel(y,g.best.a,g.best.b)}
+const holtPred=(m,hs)=>hs.map(h=>Math.exp(m.level+h*m.trend));
+function holtBand(m,H){const lo=[],hi=[];for(let h=1;h<=H;h++){let v=1;for(let j=1;j<h;j++)v+=(m.alpha*(1+j*m.beta))**2;const f=m.level+h*m.trend,d=1.96*m.sigma*Math.sqrt(v);lo.push(Math.exp(f-d));hi.push(Math.exp(f+d))}return{lo,hi}}
+const MLP_H=8,MLP_LR=0.1,MLP_EP=4000;
+function mlpInit(yrs,y,seed=42){const r=mulberry32(seed),W1=[],b1=[],W2=[];for(let j=0;j<MLP_H;j++){W1.push((r()*2-1)*2);b1.push(r()*2-1);W2.push((r()*2-1)*0.5)}
+ const s=yrs.map(sOf),ly=y.map(Math.log),mu=mean(ly),sd=stdp(ly);return{W1,b1,W2,b2:0,mu,sd,s,z:ly.map(v=>(v-mu)/sd),losses:[],ep:0}}
+function mlpTrain(m,epochs){const n=m.s.length,H=MLP_H;
+ for(let e=0;e<epochs;e++){const gW1=new Array(H).fill(0),gb1=new Array(H).fill(0),gW2=new Array(H).fill(0);let gb2=0,loss=0;
+  const A=m.s.map(s=>m.W1.map((w,j)=>Math.tanh(w*s+m.b1[j])));
+  const g=[];for(let i=0;i<n;i++){let p=m.b2;for(let j=0;j<H;j++)p+=A[i][j]*m.W2[j];const er=p-m.z[i];loss+=er*er;g.push(2*er/n)}
+  m.losses.push(loss/n);
+  for(let i=0;i<n;i++){gb2+=g[i];for(let j=0;j<H;j++){gW2[j]+=A[i][j]*g[i];const dA=g[i]*m.W2[j]*(1-A[i][j]*A[i][j]);gW1[j]+=dA*m.s[i];gb1[j]+=dA}}
+  for(let j=0;j<H;j++){m.W1[j]-=MLP_LR*gW1[j];m.b1[j]-=MLP_LR*gb1[j];m.W2[j]-=MLP_LR*gW2[j]}m.b2-=MLP_LR*gb2;m.ep++}return m}
+function mlpPred(m,yrs){return yrs.map(y=>{const s=sOf(y);let p=m.b2;for(let j=0;j<MLP_H;j++)p+=Math.tanh(m.W1[j]*s+m.b1[j])*m.W2[j];return Math.exp(p*m.sd+m.mu)})}
+function multiFit(X,y){const p=X[0].length,mu=[],sd=[];for(let k=0;k<p;k++){const c=X.map(r=>r[k]);mu.push(mean(c));sd.push(stdp(c))}
+ const Z=X.map(r=>[1,...r.map((v,k)=>(v-mu[k])/sd[k])]);return{beta:normalEq(Z,y).beta,mu,sd}}
+const multiPred=(m,X)=>X.map(r=>m.beta[0]+r.reduce((s,v,k)=>s+m.beta[k+1]*(v-m.mu[k])/m.sd[k],0));
+const KM_FEATS=['NY.GDP.MKTP.KD.ZG','BX.KLT.DINV.WD.GD.ZS','NE.EXP.GNFS.ZS','NV.AGR.TOTL.ZS'];
+const d2=(a,b)=>a.reduce((s,v,k)=>s+(v-b[k])**2,0);
+function kmInitPP(X,k,seed=7){const r=mulberry32(seed),n=X.length,C=[X[Math.floor(r()*n)].slice()];
+ while(C.length<k){const D=X.map(x=>Math.min(...C.map(c=>d2(x,c))));const u=r()*D.reduce((s,v)=>s+v,0);let acc=0,idx=n-1;for(let i=0;i<n;i++){acc+=D[i];if(acc>=u){idx=i;break}}C.push(X[idx].slice())}
+ return{C,lab:null,hist:[],it:0,done:false}}
+function kmStep(X,st){const k=st.C.length;const nl=X.map(x=>{let b=0,bd=Infinity;st.C.forEach((c,j)=>{const d=d2(x,c);if(d<bd){bd=d;b=j}});return b});
+ const inertia=X.reduce((s,x,i)=>s+d2(x,st.C[nl[i]]),0);st.hist.push(inertia);
+ if(st.lab&&nl.every((v,i)=>v===st.lab[i])){st.done=true;return st}
+ st.lab=nl;st.C=st.C.map((c,j)=>{const m=X.filter((x,i)=>nl[i]===j);return m.length?c.map((_,q)=>mean(m.map(x=>x[q]))):c});st.it++;return st}
+function kmRunAll(X,k){const st=kmInitPP(X,k);for(let i=0;i<50&&!st.done;i++)kmStep(X,st);return st}
+
+/* ========== tập dữ liệu dùng chung ========== */
+const trI=[],teI=[];YRS.forEach((y,i)=>(y<=TRAIN_END?trI:teI).push(i));
+const pick=(a,I)=>I.map(i=>a[i]);
+const yTr=pick(GDP,trI),yTe=pick(GDP,teI),yrTr=pick(YRS,trI),yrTe=pick(YRS,teI);
+const MX=YRS.map((y,i)=>[V('NE.EXP.GNFS.CD')[i]/1e9,V('BX.KLT.DINV.CD.WD')[i]/1e9,V('SP.POP.TOTL')[i]/1e6]);
+const ST={deg:2};
+function evalAll(deg){const out={};
+ out.lin=metrics(yTe,polyPred(polyFit(yrTr,yTr,1).beta,yrTe));
+ out.poly=metrics(yTe,polyPred(polyFit(yrTr,yTr,deg).beta,yrTe));
+ out.loglin=metrics(yTe,loglinPred(loglinFit(yrTr,yTr),yrTe));
+ const h=holtFit(yTr);out.holt=metrics(yTe,holtPred(h,yrTe.map((_,i)=>i+1)));out.holtParams=[h.alpha,h.beta];
+ const m=mlpTrain(mlpInit(yrTr,yTr),MLP_EP);out.mlp=metrics(yTe,mlpPred(m,yrTe));out.mlpLoss=m.losses[m.losses.length-1];
+ const mr=multiFit(pick(MX,trI),yTr);out.multi=metrics(yTe,multiPred(mr,pick(MX,teI)));
+ out.polyAll={};for(let d=1;d<=6;d++)out.polyAll[d]=metrics(yTe,polyPred(polyFit(yrTr,yTr,d).beta,yrTe));
+ return out}
+
+/* ========== thư viện biểu đồ SVG tự viết ========== */
+const RENDER=[];const reg=fn=>{RENDER.push(fn);fn();return fn};
+function niceTicks(lo,hi,n=5){if(hi===lo){hi=lo+1}const span=hi-lo,step0=span/n,mag=10**Math.floor(Math.log10(step0)),f=step0/mag;
+ const step=(f<1.5?1:f<3?2:f<7?5:10)*mag,t=[];for(let v=Math.ceil(lo/step)*step;v<=hi+1e-9*step;v+=step)t.push(+v.toFixed(10));return t}
+function logTicks(lo,hi){const t=[];for(let e=Math.floor(Math.log10(lo));e<=Math.ceil(Math.log10(hi));e++)for(const m of[1,2,5]){const v=m*10**e;if(v>=lo*0.999&&v<=hi*1.001)t.push(v)}return t}
+const shortN=v=>{const a=Math.abs(v);return a>=1e3?nf(v/1e3,a>=1e4?0:1)+'k':a>=100?nf(v,0):a>=10?nf(v,a%1?1:0):nf(v,Math.abs(v%1)>1e-9?(a<1?2:1):0)};
+const tip=$('tip');
+function showTip(html,ev){tip.innerHTML=html;tip.style.display='block';const r=tip.getBoundingClientRect();let x=ev.pageX+14,y=ev.pageY-r.height-10;
+ if(x+r.width>window.scrollX+document.documentElement.clientWidth-6)x=ev.pageX-r.width-14;if(y<window.scrollY+4)y=ev.pageY+16;tip.style.left=x+'px';tip.style.top=y+'px'}
+const hideTip=()=>tip.style.display='none';
+function dims(box,o){const W=Math.max(300,box.clientWidth||640);const H=o.h||Math.round(Math.min(380,Math.max(210,W*0.56)));return{W,H}}
+function color(c){return c&&c.startsWith('--')?css(c):c}
+/* lineChart: series [{name,x,y,c,w,dash,dots,area,axis2}] bars [{x,y,c}] band {x,lo,hi} */
+function lineChart(box,o){box.innerHTML='';const{W,H}=dims(box,o);const m={l:o.ml||44,r:o.y2?44:12,t:12,b:24};
+ const svg=el('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':o.label||''},box);
+ const S=o.series||[],B=o.bars||[];
+ const xs=[];S.forEach(s=>xs.push(...s.x));B.forEach(b=>xs.push(b.x));if(o.band)xs.push(...o.band.x);
+ if(!xs.length)xs.push(0,1);const x0=o.xmin??Math.min(...xs);let x1=o.xmax??Math.max(...xs);if(x1<=x0)x1=x0+1;
+ const ys=[];S.filter(s=>!s.axis2).forEach(s=>s.y.forEach(v=>v!=null&&isFinite(v)&&ys.push(v)));B.forEach(b=>ys.push(b.y));if(o.band){ys.push(...o.band.lo,...o.band.hi)}
+ if(!ys.length)ys.push(o.log?1e-3:0,o.log?1:1);if(!xs.length)xs.push(0,1);
+ let y0=o.ymin??Math.min(...ys),y1=o.ymax??Math.max(...ys);if(!o.log&&o.zero!==false){y0=Math.min(0,y0);y1=Math.max(0,y1)}
+ if(o.clip){y1=Math.min(y1,o.clip)}
+ if(!(y1>y0)){if(o.log){y0/=2;y1*=2}else{y0-=1;y1+=1}}
+ const pad=(y1-y0)*0.06;if(!o.log){y1+=pad;if(y0<0||o.zero===false)y0-=pad}
+ const X=v=>m.l+(v-x0)/(x1-x0)*(W-m.l-m.r);
+ const Y=o.log?v=>m.t+(Math.log(y1)-Math.log(Math.max(v,1e-9)))/(Math.log(y1)-Math.log(y0))*(H-m.t-m.b):v=>m.t+(y1-v)/(y1-y0)*(H-m.t-m.b);
+ const g=el('g',{},svg);
+ (o.log?logTicks(y0,y1):niceTicks(y0,y1,o.yt||5)).forEach(t=>{el('line',{x1:m.l,x2:W-m.r,y1:Y(t),y2:Y(t),class:t===0?'zl':'gl'},g);el('text',{x:m.l-6,y:Y(t)+4,'text-anchor':'end',class:'ax'},g,(o.yf||shortN)(t))});
+ let Y2=null;if(o.y2){const v2=[];S.filter(s=>s.axis2).forEach(s=>s.y.forEach(v=>v!=null&&v2.push(v)));let a=0,b=Math.max(...v2)*1.06;Y2=v=>m.t+(b-v)/(b-a)*(H-m.t-m.b);
+  niceTicks(a,b,5).forEach(t=>el('text',{x:W-m.r+6,y:Y2(t)+4,class:'ax'},g,shortN(t)))}
+ const span=x1-x0;let xt;if(span>60)xt=niceTicks(x0,x1,W<520?4:6);else{const step=span>30?(W<520?10:5):span>12?(W<520?5:2):(W<520&&span>7?2:1);xt=[];for(let t=Math.ceil(x0/step)*step;t<=x1;t+=step)xt.push(t)}
+ xt.forEach(t=>el('text',{x:X(t),y:H-6,'text-anchor':'middle',class:'ax'},g,t));
+ el('line',{x1:m.l,x2:W-m.r,y1:H-m.b,y2:H-m.b,class:'zl'},g);
+ if(o.shade){o.shade.forEach(s=>{el('rect',{x:X(s[0]),y:m.t,width:X(s[1])-X(s[0]),height:H-m.t-m.b,fill:color('--ink'),opacity:.05},g);if(s[2])el('text',{x:X(s[0])+4,y:m.t+12,class:'ax'},g,s[2])})}
+ if(o.vline!=null){el('line',{x1:X(o.vline),x2:X(o.vline),y1:m.t,y2:H-m.b,stroke:color('--ink'),'stroke-dasharray':'2 3'},g);if(o.vlab)el('text',{x:X(o.vline)+4,y:H-m.b-6,class:'ax'},g,o.vlab)}
+ if(o.band){const b=o.band;let d='M'+b.x.map((x,i)=>X(x)+','+Y(Math.min(b.hi[i],y1))).join('L')+'L'+b.x.map((x,i)=>X(x)+','+Y(b.lo[i])).reverse().join('L')+'Z';el('path',{d,fill:color(b.c||'--acc'),opacity:.14},g)}
+ const bw=Math.max(2,(W-m.l-m.r)/(x1-x0+1)*0.7);
+ B.forEach(b=>{const yb=Y(Math.max(0,Math.min(b.y,0))),yt=Y(Math.max(b.y,0));el('rect',{x:X(b.x)-bw/2,y:Math.min(Y(0),Y(b.y)),width:bw,height:Math.abs(Y(b.y)-Y(0)),fill:color(b.c||'--g2')},g)});
+ if(o.hline!=null){el('line',{x1:m.l,x2:W-m.r,y1:Y(o.hline),y2:Y(o.hline),stroke:color('--acc'),'stroke-width':1.5,'stroke-dasharray':'5 3'},g);if(o.hlab)el('text',{x:W-m.r-4,y:Y(o.hline)-5,'text-anchor':'end',class:'ax',fill:color('--acc')},g,o.hlab)}
+ S.forEach(s=>{const YY=s.axis2?Y2:Y;let d='',pen=false;s.x.forEach((x,i)=>{const v=s.y[i];if(v==null||!isFinite(v)||(o.clip&&v>y1*1.5)){pen=false;return}d+=(pen?'L':'M')+X(x).toFixed(1)+','+YY(Math.min(v,o.clip?y1*1.5:v)).toFixed(1);pen=true});
+  if(s.area){el('path',{d:d+`L${X(s.x[s.x.length-1])},${Y(0)}L${X(s.x[0])},${Y(0)}Z`,fill:color(s.c),opacity:.12},g)}
+  el('path',{d,fill:'none',stroke:color(s.c),'stroke-width':s.w||2,'stroke-dasharray':s.dash||'','stroke-linejoin':'round','stroke-linecap':'round'},g);
+  if(s.dots)s.x.forEach((x,i)=>{const v=s.y[i];if(v!=null&&v<=y1)el('circle',{cx:X(x),cy:YY(v),r:s.r||2.6,fill:s.hollow?color('--plot'):color(s.c),stroke:color(s.c),'stroke-width':1.4},g)})});
+ if(o.clip)el('rect',{x:0,y:0,width:W,height:m.t,fill:color('--plot')},svg);
+ // tooltip
+ const hv=el('line',{y1:m.t,y2:H-m.b,stroke:color('--acc'),'stroke-width':1,opacity:0},svg);
+ const hit=el('rect',{x:m.l,y:m.t,width:W-m.l-m.r,height:H-m.t-m.b,fill:'transparent'},svg);
+ const allX=[...new Set(xs)].sort((a,b)=>a-b);
+ const mv=ev=>{const r=svg.getBoundingClientRect(),px=(ev.clientX-r.left)*W/r.width;let best=allX[0];allX.forEach(x=>{if(Math.abs(X(x)-px)<Math.abs(X(best)-px))best=x});
+  hv.setAttribute('x1',X(best));hv.setAttribute('x2',X(best));hv.setAttribute('opacity',.8);
+  let h=`<b>${best}</b>`;B.forEach(b=>{if(b.x===best)h+=`<br>${o.barName||''}: ${(o.tf||nf)(b.y)}`});
+  S.forEach(s=>{const i=s.x.indexOf(best);if(i>=0&&s.y[i]!=null&&!s.notip)h+=`<br><span style="color:${color(s.c)==color('--ink')?'inherit':color(s.c)}">■</span> ${s.name}: ${(s.tf||o.tf||nf)(s.y[i])}`});
+  if(o.band){const i=o.band.x.indexOf(best);if(i>=0)h+=`<br>Dải 95%: ${nf(o.band.lo[i],0)}–${nf(o.band.hi[i],0)}`}
+  showTip(h,ev)};
+ hit.addEventListener('pointermove',mv);hit.addEventListener('pointerdown',mv);hit.addEventListener('pointerleave',()=>{hideTip();hv.setAttribute('opacity',0)});
+ return{svg,X,Y,W,H,m}}
+function legend(id,items){$(id).innerHTML=items.map(i=>`<span><i class="${i.dash?'d':''}${i.sq?' sq':''}" style="${i.sq?'background':'border-color'}:${color(i.c)}"></i>${i.n}</span>`).join('')}
+function spark(svgEl,arr,last){const W=200,H=26,v=arr.map((x,i)=>[i,x]).filter(p=>p[1]!=null),lo=Math.min(...v.map(p=>p[1])),hi=Math.max(...v.map(p=>p[1]));svgEl.setAttribute('viewBox',`0 0 ${W} ${H}`);svgEl.setAttribute('preserveAspectRatio','none');
+ const X=i=>i/(arr.length-1)*(W-4)+2,Y=x=>H-3-(x-lo)/(hi-lo||1)*(H-6);el('path',{d:'M'+v.map(p=>X(p[0])+','+Y(p[1])).join('L'),fill:'none',stroke:color('--ink'),'stroke-width':1.3,'vector-effect':'non-scaling-stroke'},svgEl);
+ const p=v[v.length-1];el('circle',{cx:X(p[0]),cy:Y(p[1]),r:2.5,fill:color('--acc')},svgEl)}
+
+/* ========== khung trang ========== */
+document.querySelectorAll('.ly').forEach(e=>e.textContent=LAST);
+$('lu').textContent=DATA.meta['NY.GDP.MKTP.CD'].lastupdated;document.querySelectorAll('.lu2').forEach(e=>e.textContent=DATA.meta['NY.GDP.MKTP.CD'].lastupdated);$('fetched').textContent=DATA.fetched;
+const secs=[...document.querySelectorAll('section.sec')];
+$('toc').innerHTML=secs.map((s,i)=>`<a href="#${s.id}"><span>${String(i+1).padStart(2,'0')}</span>${s.dataset.nav}</a>`).join('');
+const navA=[...document.querySelectorAll('#toc a')];
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){navA.forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id));const a=navA.find(a=>a.classList.contains('on'));if(a)a.scrollIntoView({block:'nearest',inline:'nearest'})}}),{rootMargin:'-45% 0px -50% 0px'});
+secs.forEach(s=>io.observe(s));
+const themeBtn=$('themeBtn');
+function setTheme(d){document.documentElement.classList.toggle('dark',d);themeBtn.textContent=d?'NỀN SÁNG':'NỀN TỐI';try{localStorage.setItem('gdpvn_theme',d?'dark':'light')}catch(e){}RENDER.forEach(f=>f())}
+themeBtn.onclick=()=>setTheme(!document.documentElement.classList.contains('dark'));
+try{if(localStorage.getItem('gdpvn_theme')==='dark')document.documentElement.classList.add('dark'),themeBtn.textContent='NỀN SÁNG'}catch(e){}
+let rzT,lastW=window.innerWidth;window.addEventListener('resize',()=>{if(Math.abs(window.innerWidth-lastW)<4)return;lastW=window.innerWidth;clearTimeout(rzT);rzT=setTimeout(()=>RENDER.forEach(f=>f()),150)});
+const iOf=y=>YRS.indexOf(y);const at=(c,y)=>V(c)[iOf(y)];
+
+/* ========== 01 tổng quan ========== */
+(function(){const g0=GDP[0],g1=GDP[N-1];
+ $('overviewLead').innerHTML=`Năm ${LAST}, GDP Việt Nam đạt <b>${nf(g1,1)} tỷ USD</b>, gấp <b>${nf(g1/g0,0)} lần</b> năm 1990 (${nf(g0,1)} tỷ USD). Tăng trưởng thực bình quân 1990–${LAST} là <b>${nf(mean(V('NY.GDP.MKTP.KD.ZG')),2)}%/năm</b>; chỉ hai năm 2020–2021 tụt dưới 3%.`;
+ const K=[['GDP','NY.GDP.MKTP.CD',v=>nf(v/1e9,1),'tỷ USD'],['Tăng trưởng thực','NY.GDP.MKTP.KD.ZG',v=>nf(v,2),'%'],['GDP bình quân đầu người','NY.GDP.PCAP.CD',v=>nf(v,0),'USD'],['FDI ròng vào','BX.KLT.DINV.CD.WD',v=>nf(v/1e9,2),'tỷ USD'],
+  ['Xuất khẩu','NE.EXP.GNFS.ZS',v=>nf(v,1),'% GDP'],['Lạm phát CPI','FP.CPI.TOTL.ZG',v=>nf(v,2),'%'],['Dịch vụ','NV.SRV.TOTL.ZS',v=>nf(v,1),'% GDP'],['Dân số','SP.POP.TOTL',v=>nf(v/1e6,1),'triệu']];
+ const L=$('ledger');function draw(){L.innerHTML='';K.forEach(([l,c,f,u])=>{const a=V(c),v=a[N-1],p=a[N-2];const d=document.createElement('div');d.className='kpi';
+  const diff=v-p,rel=/ZS|ZG/.test(c)?`${diff>=0?'+':''}${nf(diff,2)} điểm %`:`${diff>=0?'+':''}${nf(diff/p*100,1)}%`;
+  d.innerHTML=`<div class="l">${l}</div><b>${f(v)} <small>${u}</small></b><div class="d">so với ${LAST-1}: <span class="${diff>=0?'up':''}">${rel}</span></div>`;const s=el('svg',{'aria-hidden':'true'},d);L.appendChild(d);spark(s,a)})}
+ reg(draw)})();
+
+/* ========== 02 bar chart race ========== */
+(function(){const C=Object.keys(DATA.asean),box=$('race');let t=1990,play=false,last=0,pos={};const ys=$('raceYear'),yo=$('raceYearO');
+ const val=(c,tt)=>{const a=DATA.asean[c],i=Math.min(N-2,Math.floor(tt-1990)),f=tt-1990-i;return(a[i]*(1-f)+a[i+1]*f)/1e9};
+ function frame(){box.innerHTML='';const W=Math.max(300,box.clientWidth||640),rowH=W<520?26:32,H=rowH*C.length+56,ml=W<520?82:100,mr=W<520?58:76;
+  const svg=el('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'Biểu đồ động GDP ASEAN'},box);
+  const vs=C.map(c=>({c,v:val(c,t)})).sort((a,b)=>b.v-a.v);const log=$('raceScale').value==='log';
+  const mx=vs[0].v*1.02,mn=0.5;const X=v=>log?ml+(Math.log(v/mn))/(Math.log(mx/mn))*(W-ml-mr):ml+v/mx*(W-ml-mr);
+  (log?logTicks(mn,mx):niceTicks(0,mx,W<520?3:5)).forEach(tk=>{el('line',{x1:X(tk),x2:X(tk),y1:22,y2:H-26,class:'gl'},svg);el('text',{x:X(tk),y:16,'text-anchor':'middle',class:'ax'},svg,shortN(tk))});
+  vs.forEach((o,r)=>{const tgt=28+r*rowH;pos[o.c]=pos[o.c]==null||!play?tgt:pos[o.c]+(tgt-pos[o.c])*0.25;const y=pos[o.c],isVN=o.c==='Việt Nam';
+   const w=Math.max(1,X(Math.max(o.v,mn))-ml);el('rect',{x:ml,y,width:w,height:rowH-7,fill:isVN?color('--acc'):(r%2?color('--g3'):color('--g2'))},svg);
+   el('text',{x:ml-6,y:y+rowH/2,'text-anchor':'end',fill:color('--ink'),'font-size':W<520?11:13,'font-weight':isVN?700:400},svg,o.c);
+   el('text',{x:ml+w+5,y:y+rowH/2,fill:color('--ink'),'font-size':W<520?11:12,'font-weight':isVN?700:400},svg,nf(o.v,o.v<100?1:0))});
+  el('text',{x:W-10,y:H-34,'text-anchor':'end',fill:color('--ink'),'font-size':W<520?34:52,'font-weight':700,'font-family':'Georgia,serif',opacity:.85},svg,Math.floor(t+1e-6));
+  const rk=vs.findIndex(o=>o.c==='Việt Nam')+1,tot=vs.reduce((s,o)=>s+o.v,0);
+  el('text',{x:W-10,y:H-10,'text-anchor':'end',class:'ax'},svg,`Tổng ASEAN: ${nf(tot,0)} tỷ USD · Việt Nam hạng ${rk}`);
+  el('text',{x:ml,y:H-10,class:'ax'},svg,'tỷ USD');
+  ys.value=t;yo.textContent=Math.floor(t+1e-6)}
+ function loop(ts){if(!play)return;const dt=last?(ts-last)/1000:0;last=ts;t=Math.min(LAST,t+dt*0.9*+$('raceSpeed').value);frame();if(t>=LAST){play=false;$('racePlay').textContent='Phát';return}requestAnimationFrame(loop)}
+ $('racePlay').onclick=()=>{if(t>=LAST)t=1990;play=!play;$('racePlay').textContent=play?'Tạm dừng':'Phát';last=0;if(play)requestAnimationFrame(loop)};
+ $('raceReset').onclick=()=>{play=false;t=1990;$('racePlay').textContent='Phát';frame()};
+ ys.oninput=()=>{play=false;$('racePlay').textContent='Phát';t=+ys.value;frame()};$('raceScale').onchange=frame;
+ const r90=C.map(c=>[c,DATA.asean[c][0]]).sort((a,b)=>b[1]-a[1]).findIndex(a=>a[0]==='Việt Nam')+1,rL=C.map(c=>[c,DATA.asean[c][N-1]]).sort((a,b)=>b[1]-a[1]).findIndex(a=>a[0]==='Việt Nam')+1;
+ $('raceNote').textContent=`Việt Nam xếp hạng ${r90} năm 1990 và hạng ${rL} năm ${LAST} trong 10 nước.`;
+ window.__race={set:v=>{t=v;frame()}};reg(frame)})();
+
+/* ========== 03 EDA ========== */
+reg(()=>lineChart($('cGdp'),{series:[{name:'GDP',x:YRS,y:GDP,c:'--acc',w:2.4,area:true}],tf:v=>nf(v,1)+' tỷ USD',label:'GDP Việt Nam'}));
+reg(()=>{const g=V('NY.GDP.MKTP.KD.ZG'),mn=Math.min(...g);lineChart($('cGrowth'),{bars:YRS.map((x,i)=>({x,y:g[i],c:g[i]===mn?'--acc':'--g2'})),barName:'Tăng trưởng',tf:v=>nf(v,2)+'%',hline:mean(g),hlab:'TB '+nf(mean(g),2)+'%',label:'Tăng trưởng'})});
+reg(()=>lineChart($('cPc'),{series:[{name:'GDP/người',x:YRS,y:V('NY.GDP.PCAP.CD'),c:'--ink',w:2.2,dots:true,r:2}],log:true,tf:v=>nf(v,0)+' USD',label:'GDP bình quân đầu người'}));
+reg(()=>{legend('lgSector',[{n:'Dịch vụ',c:'--ink'},{n:'Công nghiệp và xây dựng',c:'--acc'},{n:'Nông, lâm, thuỷ sản',c:'--g2',dash:1}]);
+ lineChart($('cSector'),{series:[{name:'Dịch vụ',x:YRS,y:V('NV.SRV.TOTL.ZS'),c:'--ink'},{name:'Công nghiệp',x:YRS,y:V('NV.IND.TOTL.ZS'),c:'--acc'},{name:'Nông nghiệp',x:YRS,y:V('NV.AGR.TOTL.ZS'),c:'--g2',dash:'6 4'}],tf:v=>nf(v,1)+'%',ymax:50})});
+reg(()=>{legend('lgTrade',[{n:'FDI, % GDP (trái)',c:'--acc'},{n:'Xuất khẩu, % GDP (phải)',c:'--ink',dash:1}]);
+ lineChart($('cTrade'),{y2:true,series:[{name:'FDI',x:YRS,y:V('BX.KLT.DINV.WD.GD.ZS'),c:'--acc',w:2.2},{name:'Xuất khẩu',x:YRS,y:V('NE.EXP.GNFS.ZS'),c:'--ink',dash:'6 4',axis2:true}],tf:v=>nf(v,1)+'%'})});
+reg(()=>{const a=V('FP.CPI.TOTL.ZG');const xs=YRS.filter((y,i)=>a[i]!=null);lineChart($('cInf'),{bars:xs.map(x=>({x,y:at('FP.CPI.TOTL.ZG',x),c:at('FP.CPI.TOTL.ZG',x)>10?'--acc':'--g2'})),barName:'Lạm phát',tf:v=>nf(v,2)+'%',xmin:1990,xmax:LAST})});
+/* tương quan */
+const CORR_VARS=[['GDP','NY.GDP.MKTP.CD'],['Tăng trưởng','NY.GDP.MKTP.KD.ZG'],['GDP/người','NY.GDP.PCAP.CD'],['Nông nghiệp','NV.AGR.TOTL.ZS'],['Công nghiệp','NV.IND.TOTL.ZS'],['Dịch vụ','NV.SRV.TOTL.ZS'],['FDI %GDP','BX.KLT.DINV.WD.GD.ZS'],['Xuất khẩu %GDP','NE.EXP.GNFS.ZS'],['Lạm phát','FP.CPI.TOTL.ZG']];
+function pearson(a,b){const ma=mean(a),mb=mean(b);let s=0,sa=0,sb=0;for(let i=0;i<a.length;i++){s+=(a[i]-ma)*(b[i]-mb);sa+=(a[i]-ma)**2;sb+=(b[i]-mb)**2}return s/Math.sqrt(sa*sb)}
+const corrIdx=YRS.map((y,i)=>i).filter(i=>CORR_VARS.every(v=>V(v[1])[i]!=null));
+const CORR=CORR_VARS.map(a=>CORR_VARS.map(b=>pearson(pick(V(a[1]),corrIdx),pick(V(b[1]),corrIdx))));
+$('corrYears').textContent=`${YRS[corrIdx[0]]}–${YRS[corrIdx[corrIdx.length-1]]}`;
+(function(){const p=[];for(let i=0;i<9;i++)for(let j=i+1;j<9;j++)p.push([CORR[i][j],i,j]);p.sort((a,b)=>b[0]-a[0]);const n=p[p.length-1];
+ const f=q=>`${CORR_VARS[q[1]][0]} và ${CORR_VARS[q[2]][0]} (r = ${nf(q[0],2)})`;
+ $('corrText').innerHTML=`Cặp dương mạnh nhất: <b>${f(p[0])}</b>, tiếp theo là ${f(p[1])}. Cặp âm mạnh nhất: <b>${f(n)}</b>: khi xuất khẩu và quy mô kinh tế tăng, tỷ trọng nông nghiệp giảm, đúng với quá trình công nghiệp hoá.`})();
+reg(()=>{const box=$('cCorr');box.innerHTML='';const BW=Math.max(300,box.clientWidth||600),n=9,ml=BW<520?78:104,mt=BW<520?78:96,cs=Math.min(48,(BW-ml-6)/n),W=ml+cs*n+6,H=mt+cs*n+6;
+ const svg=el('svg',{viewBox:`0 0 ${W} ${H}`},box);const acc=color('--acc'),ink=color('--g1');
+ CORR_VARS.forEach((v,i)=>{el('text',{x:ml-6,y:mt+cs*i+cs/2+4,'text-anchor':'end',class:'ax'},svg,v[0]);const tx=ml+cs*i+cs/2;el('text',{x:tx,y:mt-6,transform:`rotate(-55 ${tx} ${mt-6})`,class:'ax'},svg,v[0])});
+ CORR.forEach((r,i)=>r.forEach((c,j)=>{const rc=el('rect',{x:ml+cs*j,y:mt+cs*i,width:cs-1,height:cs-1,fill:c>=0?acc:ink,opacity:Math.max(.05,Math.abs(c))},svg);
+  if(cs>34)el('text',{x:ml+cs*j+cs/2,y:mt+cs*i+cs/2+4,'text-anchor':'middle','font-size':10,fill:Math.abs(c)>.55?color('--paper'):color('--ink'),'pointer-events':'none'},svg,nf(c,2));
+  const sh=ev=>showTip(`${CORR_VARS[i][0]} × ${CORR_VARS[j][0]}<br>r = ${nf(c,3)}`,ev);rc.addEventListener('pointermove',sh);rc.addEventListener('pointerdown',sh);rc.addEventListener('pointerleave',hideTip)}))});
+
+/* ========== 4.1 Gradient Descent ========== */
+const GD=(function(){const s=yrTr.map(sOf),my=mean(yTr),sy=stdp(yTr),z=yTr.map(v=>(v-my)/sy),n=s.length;
+ const ols=polyFit(yrTr,yTr,1).beta;let w=0,b=0,step=0,loss=[],play=false,logL=[];
+ const L=()=>s.reduce((a,si,i)=>a+(w*si+b-z[i])**2,0)/n;
+ function one(){const lr=+$('gdLr').value;let gw=0,gb=0;for(let i=0;i<n;i++){const e=w*s[i]+b-z[i];gw+=2*e*s[i]/n;gb+=2*e/n}w-=lr*gw;b-=lr*gb;step++;const l=L();loss.push(l);
+  if(step<=5||step%25===0)logL.push(`bước ${String(step).padStart(3)}  ∂w=${gw.toFixed(4).padStart(8)}  ∂b=${gb.toFixed(4).padStart(8)}  w=${w.toFixed(4)}  b=${b.toFixed(4)}  L=${l.toExponential(3)}`)}
+ function reset(){w=0;b=0;step=0;loss=[L()];logL=[`bước   0  w=0  b=0  L=${loss[0].toFixed(4)}`];draw()}
+ function draw(){const W1=w*sy,B1=b*sy+my;// đổi về đơn vị tỷ USD theo s
+  const ex=v=>!isFinite(v)||Math.abs(v)>1e6;
+  legend('lgGd',[{n:'GDP thật (train)',c:'--ink'},{n:'GDP thật (test)',c:'--g2'},{n:'Đường GD hiện tại',c:'--acc'},{n:'Nghiệm phương trình chuẩn',c:'--g2',dash:1}]);
+  lineChart($('cGdFit'),{series:[{name:'Train',x:yrTr,y:yTr,c:'--ink',w:0,dots:true},{name:'Test',x:yrTe,y:yTe,c:'--g2',w:0,dots:true,hollow:true},
+   {name:'OLS',x:YRS,y:polyPred(ols,YRS),c:'--g2',dash:'5 4',w:1.5},{name:'GD',x:YRS,y:ex(W1)?YRS.map(()=>null):YRS.map(y=>W1*sOf(y)+B1),c:'--acc',w:2.5}],tf:v=>nf(v,1)+' tỷ USD',vline:TRAIN_END+.5,vlab:'test →',ymin:-150,ymax:560,zero:false,clip:560});
+  const lf=loss.map(v=>isFinite(v)?Math.max(v,1e-6):null);
+  lineChart($('cGdLoss'),{series:[{name:'MSE',x:lf.map((_,i)=>i),y:lf.map(v=>v==null||v>1e8?null:v),c:'--acc',w:2}],log:true,h:150,tf:v=>v.toExponential(3),label:'Loss'});
+  const Lols=s.reduce((a,si,i)=>a+(((ols[1]*si+ols[0])-my)/sy-z[i])**2,0)/n;
+  $('gdRead').innerHTML=[['Bước',step],['w (chuẩn hoá)',isFinite(w)?w.toFixed(4):'∞'],['b (chuẩn hoá)',isFinite(b)?b.toFixed(4):'∞'],['MSE hiện tại',isFinite(loss[loss.length-1])?loss[loss.length-1].toFixed(5):'phân kỳ'],
+   ['w* (pt chuẩn)',(ols[1]/sy).toFixed(4)],['b* (pt chuẩn)',((ols[0]-my)/sy).toFixed(4)],['MSE tối ưu',Lols.toFixed(5)],['Độ dốc, tỷ USD/năm',isFinite(W1)?nf(W1/18,2):'—']].map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('');
+  const lg=$('gdLog');lg.textContent=logL.join('\n');lg.scrollTop=lg.scrollHeight}
+ function loop(){if(!play)return;for(let k=0;k<3;k++)one();draw();if(step>=600||!isFinite(w)){play=false;$('gdPlay').textContent='Chạy';return}requestAnimationFrame(loop)}
+ $('gdPlay').onclick=()=>{play=!play;$('gdPlay').textContent=play?'Dừng':'Chạy';if(play){if(step>=600||!isFinite(w))reset();requestAnimationFrame(loop)}};
+ $('gdStep').onclick=()=>{one();draw()};$('gdReset').onclick=()=>{play=false;$('gdPlay').textContent='Chạy';reset()};
+ $('gdLr').oninput=()=>{$('gdLrO').textContent=nf(+$('gdLr').value,2)};
+ reset();RENDER.push(draw);return{run:k=>{for(let i=0;i<k;i++)one();draw();return{w,b,step,ols:[ols[1]/sy,(ols[0]-my)/sy]}},reset}})();
+
+/* ========== 4.2 Đa thức ========== */
+function drawPoly(){const d=ST.deg;$('polyDegO').textContent=d;const f=polyFit(yrTr,yTr,d),fine=[];for(let y=1990;y<=LAST;y+=0.25)fine.push(y);
+ legend('lgPoly',[{n:'Train',c:'--ink'},{n:'Test',c:'--g2'},{n:`Đa thức bậc ${d}`,c:'--acc'}]);
+ lineChart($('cPoly'),{series:[{name:'Train',x:yrTr,y:yTr,c:'--ink',w:0,dots:true},{name:'Test',x:yrTe,y:yTe,c:'--g2',w:0,dots:true,hollow:true},{name:'Đa thức',x:fine,y:polyPred(f.beta,fine),c:'--acc',w:2.4,notip:true}],
+  tf:v=>nf(v,1)+' tỷ USD',vline:TRAIN_END+.5,vlab:'test →',ymin:-100,ymax:800,zero:false,clip:800});
+ $('polyCoef').innerHTML='<thead><tr><th>Hệ số</th><th class="n">Giá trị</th></tr></thead><tbody>'+f.beta.map((b,k)=>`<tr><td>β<sub>${k}</sub> · s<sup>${k}</sup></td><td class="n">${nf(b,3)}</td></tr>`).join('')+'</tbody>';
+ $('polyXtX').innerHTML='<tbody>'+f.XtX.map(r=>'<tr>'+r.map(v=>`<td class="n">${nf(v,2)}</td>`).join('')+'</tr>').join('')+'</tbody>';
+ const E=EV().polyAll,ds=[1,2,3,4,5,6];
+ lineChart($('cPolyDeg'),{bars:ds.map(x=>({x,y:E[x].RMSE,c:x===d?'--acc':'--g3'})),barName:'RMSE test',tf:v=>nf(v,1)+' tỷ USD',h:150,xmin:.5,xmax:6.5})}
+$('polyDeg').oninput=()=>{ST.deg=+$('polyDeg').value;$('fDeg').value=ST.deg;$('fDegO').textContent=ST.deg;drawPoly();drawMetrics();drawFc()};
+
+/* ========== 4.3 Holt ========== */
+const HG=holtGrid(yTr);
+function drawHolt(){const a=+$('hA').value,b=+$('hB').value;$('hAO').textContent=nf(a,2);$('hBO').textContent=nf(b,2);
+ const m=holtModel(yTr,a,b),fit=[null,...m.trace.map(r=>Math.exp(r.f))],fc=holtPred(m,yrTe.map((_,i)=>i+1)),mt=metrics(yTe,fc);
+ legend('lgHolt',[{n:'Thật',c:'--ink'},{n:'Dự báo một bước (train)',c:'--g2',dash:1},{n:'Dự báo 2019–'+LAST,c:'--acc'}]);
+ lineChart($('cHolt'),{series:[{name:'Thật',x:YRS,y:GDP,c:'--ink',w:1.6,dots:true,r:2},{name:'Một bước',x:yrTr,y:fit,c:'--g2',dash:'5 4'},{name:'Dự báo',x:[TRAIN_END,...yrTe],y:[yTr[yTr.length-1],...fc],c:'--acc',w:2.4}],tf:v=>nf(v,1)+' tỷ USD',vline:TRAIN_END+.5});
+ $('hRead').innerHTML=[['α',nf(a,2)],['β',nf(b,2)],['SSE train (ln)',m.sse.toFixed(5)],['ℓ cuối (ln)',m.level.toFixed(4)],['b cuối',m.trend.toFixed(4)],['Tăng/năm ngầm định',nf((Math.exp(m.trend)-1)*100,2)+'%'],['RMSE test',nf(mt.RMSE,1)],['MAPE test',nf(mt.MAPE,2)+'%']].map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('');
+ $('hTable').innerHTML='<thead><tr><th>Năm</th><th class="n">x = ln GDP</th><th class="n">x̂ (một bước)</th><th class="n">Sai số</th><th class="n">ℓ</th><th class="n">b</th></tr></thead><tbody>'+m.trace.slice(-5).map(r=>`<tr><td>${yrTr[r.i]}</td><td class="n">${r.x.toFixed(4)}</td><td class="n">${r.f.toFixed(4)}</td><td class="n">${r.e.toFixed(4)}</td><td class="n">${r.l.toFixed(4)}</td><td class="n">${r.t.toFixed(4)}</td></tr>`).join('')+'</tbody>';
+ // lưới
+ const box=$('cHoltGrid');box.innerHTML='';const W=Math.max(300,box.clientWidth||600),ml=34,gt=8,cs=Math.min(22,(W-ml-8)/19),H=gt+cs*19+30;const svg=el('svg',{viewBox:`0 0 ${W} ${H}`},box);
+ const flat=HG.G.flat(),srt=[...flat].sort((p,q)=>p-q),rank=v=>srt.indexOf(v)/(srt.length-1);
+ HG.G.forEach((row,i)=>row.forEach((v,j)=>{const q=rank(v);const r=el('rect',{x:ml+j*cs,y:gt+i*cs,width:cs-1,height:cs-1,fill:color('--acc'),opacity:(1-q)*.92+.05,style:'cursor:pointer'},svg);
+  const sh=ev=>showTip(`α = ${nf((i+1)/20,2)}, β = ${nf((j+1)/20,2)}<br>SSE = ${v.toFixed(5)}`,ev);r.addEventListener('pointermove',sh);r.addEventListener('pointerleave',hideTip);
+  r.addEventListener('click',()=>{$('hA').value=(i+1)/20;$('hB').value=(j+1)/20;drawHolt()})}));
+ const ia=Math.round(a*20)-1,jb=Math.round(b*20)-1;el('rect',{x:ml+jb*cs-1,y:gt+ia*cs-1,width:cs+1,height:cs+1,fill:'none',stroke:color('--ink'),'stroke-width':2},svg);
+ [0,4,9,14,18].forEach(k=>{el('text',{x:ml-4,y:gt+k*cs+cs/2+4,'text-anchor':'end',class:'ax'},svg,nf((k+1)/20,2));el('text',{x:ml+k*cs+cs/2,y:gt+19*cs+13,'text-anchor':'middle',class:'ax'},svg,nf((k+1)/20,2))});
+ el('text',{x:ml+19*cs/2,y:H-3,'text-anchor':'middle',class:'ax'},svg,'β (xu hướng) →');el('text',{x:4,y:gt+8,class:'ax'},svg,'α')}
+['hA','hB'].forEach(id=>$(id).oninput=drawHolt);$('hBest').onclick=()=>{$('hA').value=HG.best.a;$('hB').value=HG.best.b;drawHolt()};
+reg(drawHolt);
+
+/* ========== 4.4 MLP ========== */
+const MLP=(function(){let m,play=false;function reset(){m=mlpInit(yrTr,yTr);draw()}
+ function draw(){$('mlpEp').textContent=m.ep;const fine=[];for(let y=1990;y<=LAST;y+=0.25)fine.push(y);
+  legend('lgMlp',[{n:'Train',c:'--ink'},{n:'Test',c:'--g2'},{n:'Đầu ra của mạng',c:'--acc'}]);
+  lineChart($('cMlp'),{series:[{name:'Train',x:yrTr,y:yTr,c:'--ink',w:0,dots:true},{name:'Test',x:yrTe,y:yTe,c:'--g2',w:0,dots:true,hollow:true},{name:'MLP',x:fine,y:mlpPred(m,fine),c:'--acc',w:2.4,notip:true}],tf:v=>nf(v,1)+' tỷ USD',vline:TRAIN_END+.5,vlab:'test →',ymax:700,clip:700});
+  const L=m.losses;lineChart($('cMlpLoss'),{series:[{name:'MSE',x:L.map((_,i)=>i),y:L,c:'--acc'}],log:true,h:140,xmin:0,xmax:Math.max(100,L.length),tf:v=>v.toExponential(3)});
+  const mt=metrics(yTe,mlpPred(m,yrTe));
+  $('mlpRead').innerHTML=[['Epoch',m.ep],['MSE train',L.length?L[L.length-1].toExponential(3):'—'],['RMSE test',nf(mt.RMSE,1)],['MAPE test',nf(mt.MAPE,2)+'%'],['Tham số',MLP_H*3+1]].map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('');
+  // sơ đồ mạng
+  const box=$('cMlpNet');box.innerHTML='';const W=Math.max(300,box.clientWidth||400),H=250,svg=el('svg',{viewBox:`0 0 ${W} ${H}`},box);const xi=40,xh=W/2,xo=W-40,yh=j=>20+j*(H-40)/7;
+  const mx=Math.max(...m.W1.map(Math.abs),...m.W2.map(Math.abs));
+  for(let j=0;j<MLP_H;j++){[[xi,H/2,xh,yh(j),m.W1[j]],[xh,yh(j),xo,H/2,m.W2[j]]].forEach(([a,b,c,d,w])=>el('line',{x1:a,y1:b,x2:c,y2:d,stroke:w>=0?color('--acc'):color('--g2'),'stroke-width':.5+3.5*Math.abs(w)/mx,opacity:.85},svg))}
+  for(let j=0;j<MLP_H;j++){el('circle',{cx:xh,cy:yh(j),r:9,fill:color('--plot'),stroke:color('--ink'),'stroke-width':1.5},svg);el('text',{x:xh+14,y:yh(j)+4,class:'ax'},svg,`w₂=${m.W2[j].toFixed(2)}`)}
+  [[xi,'s (năm)'],[xo,'ln GDP']].forEach(([x,t])=>{el('circle',{cx:x,cy:H/2,r:11,fill:color('--ink')},svg);el('text',{x,y:H/2+28,'text-anchor':'middle',class:'ax'},svg,t)})}
+ function loop(){if(!play)return;mlpTrain(m,Math.min(40,MLP_EP-m.ep));draw();if(m.ep>=MLP_EP){play=false;$('mlpPlay').textContent='Huấn luyện';return}requestAnimationFrame(loop)}
+ $('mlpPlay').onclick=()=>{if(m.ep>=MLP_EP)reset();play=!play;$('mlpPlay').textContent=play?'Tạm dừng':'Huấn luyện';if(play)requestAnimationFrame(loop)};
+ $('mlpReset').onclick=()=>{play=false;$('mlpPlay').textContent='Huấn luyện';reset()};
+ reset();RENDER.push(draw);return{get:()=>m,finish:()=>{mlpTrain(m,MLP_EP-m.ep);draw();return m}}})();
+
+/* ========== 4.5 K-means ========== */
+const KM=(function(){const F=KM_FEATS.map(c=>V(c)),mu=F.map(mean),sd=F.map(stdp),X=YRS.map((_,i)=>F.map((f,q)=>(f[i]-mu[q])/sd[q]));let st=null;
+ const COLS=['--acc','--ink','--g2','--acc','--ink'],SH=['circle','square','tri','diamond','cross'];
+ function mark(svg,sh,x,y,r,c,fill){if(sh==='circle')return el('circle',{cx:x,cy:y,r,fill:fill?c:'none',stroke:c,'stroke-width':1.6},svg);
+  if(sh==='square')return el('rect',{x:x-r,y:y-r,width:2*r,height:2*r,fill:fill?c:'none',stroke:c,'stroke-width':1.6},svg);
+  const p=sh==='tri'?[[0,-r*1.2],[r*1.1,r*.8],[-r*1.1,r*.8]]:sh==='diamond'?[[0,-r*1.3],[r*1.1,0],[0,r*1.3],[-r*1.1,0]]:null;
+  if(p)return el('polygon',{points:p.map(q=>(x+q[0])+','+(y+q[1])).join(' '),fill:fill?c:'none',stroke:c,'stroke-width':1.6},svg);
+  el('line',{x1:x-r,y1:y-r,x2:x+r,y2:y+r,stroke:c,'stroke-width':2},svg);return el('line',{x1:x-r,y1:y+r,x2:x+r,y2:y-r,stroke:c,'stroke-width':2},svg)}
+ function init(){st=kmInitPP(X,+$('kmK').value);draw()}
+ function draw(){const k=st.C.length;$('kmKO').textContent=k;const lab=st.lab;
+  const box=$('cKm');box.innerHTML='';const W=Math.max(300,box.clientWidth||600),H=Math.round(Math.min(380,Math.max(240,W*.6))),m={l:40,r:12,t:12,b:30};const svg=el('svg',{viewBox:`0 0 ${W} ${H}`},box);
+  const gx=F[0],gy=F[2],x0=Math.min(...gx)-.5,x1=Math.max(...gx)+.5,y0=Math.min(...gy)-4,y1=Math.max(...gy)+4,Xp=v=>m.l+(v-x0)/(x1-x0)*(W-m.l-m.r),Yp=v=>m.t+(y1-v)/(y1-y0)*(H-m.t-m.b);
+  niceTicks(y0,y1,5).forEach(t=>{el('line',{x1:m.l,x2:W-m.r,y1:Yp(t),y2:Yp(t),class:'gl'},svg);el('text',{x:m.l-5,y:Yp(t)+4,'text-anchor':'end',class:'ax'},svg,t)});
+  niceTicks(x0,x1,6).forEach(t=>el('text',{x:Xp(t),y:H-14,'text-anchor':'middle',class:'ax'},svg,t));el('text',{x:W-m.r,y:H-2,'text-anchor':'end',class:'ax'},svg,'tăng trưởng GDP thực, %');
+  YRS.forEach((y,i)=>{const c=lab?lab[i]:-1,cc=c<0?color('--g3'):color(COLS[c]);const sh=mark(svg,c<0?'circle':SH[c],Xp(gx[i]),Yp(gy[i]),4.5,cc,c>=0&&c<3);
+   if(W>460&&(y%5===0||y===LAST))el('text',{x:Xp(gx[i])+7,y:Yp(gy[i])-5,class:'ax'},svg,y)});
+  st.C.forEach((c,j)=>{const cx=c[0]*sd[0]+mu[0],cy=c[2]*sd[2]+mu[2];el('line',{x1:Xp(cx)-9,x2:Xp(cx)+9,y1:Yp(cy),y2:Yp(cy),stroke:color(COLS[j]),'stroke-width':3},svg);el('line',{x1:Xp(cx),x2:Xp(cx),y1:Yp(cy)-9,y2:Yp(cy)+9,stroke:color(COLS[j]),'stroke-width':3},svg)});
+  const hit=el('rect',{x:0,y:0,width:W,height:H,fill:'transparent'},svg);hit.addEventListener('pointermove',ev=>{const r=svg.getBoundingClientRect(),px=(ev.clientX-r.left)*W/r.width,py=(ev.clientY-r.top)*H/r.height;let bi=0,bd=1e9;
+   YRS.forEach((y,i)=>{const d=(Xp(gx[i])-px)**2+(Yp(gy[i])-py)**2;if(d<bd){bd=d;bi=i}});if(bd<900)showTip(`<b>${YRS[bi]}</b><br>Tăng trưởng ${nf(gx[bi],2)}%<br>FDI ${nf(F[1][bi],2)}% GDP<br>Xuất khẩu ${nf(gy[bi],1)}% GDP<br>Nông nghiệp ${nf(F[3][bi],1)}%${lab?'<br>Cụm '+(lab[bi]+1):''}`,ev);else hideTip()});hit.addEventListener('pointerleave',hideTip);
+  legend('lgKm',[...Array(k)].map((_,j)=>({n:'Cụm '+(j+1),c:COLS[j],sq:1})));
+  $('kmStrip').innerHTML=YRS.map((y,i)=>`<div title="${y}" style="background:${lab?color(COLS[lab[i]]):color('--g3')};opacity:${lab&&lab[i]>=3?.55:1}">${y%5===0?String(y).slice(2):''}</div>`).join('');
+  const J=st.hist.length?st.hist[st.hist.length-1]:null;
+  $('kmRead').innerHTML=[['k',k],['Vòng lặp',st.it],['J (quán tính)',J==null?'—':J.toFixed(3)],['Trạng thái',st.done?'Đã hội tụ':lab?'Đang lặp':'Mới khởi tạo']].map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('')+
+   `<div style="grid-column:1/-1"><span>J qua các vòng</span><b>${st.hist.map(v=>v.toFixed(2)).join(' → ')||'—'}</b></div>`;
+  $('kmTable').innerHTML=lab?'<thead><tr><th>Cụm</th><th>Các năm</th><th class="n">Tăng trưởng</th><th class="n">FDI %GDP</th><th class="n">XK %GDP</th><th class="n">Nông nghiệp</th></tr></thead><tbody>'+[...Array(k)].map((_,j)=>{const I=YRS.map((y,i)=>i).filter(i=>lab[i]===j);if(!I.length)return'';
+   const yr=I.map(i=>YRS[i]),runs=[];yr.forEach(y=>{const r=runs[runs.length-1];if(r&&y===r[1]+1)r[1]=y;else runs.push([y,y])});
+   return`<tr><td>${j+1}</td><td>${runs.map(r=>'<span class="nw">'+(r[0]===r[1]?r[0]:r[0]+'–'+String(r[1]).slice(2))+'</span>').join(', ')}</td>${[0,1,2,3].map(q=>`<td class="n">${nf(mean(I.map(i=>F[q][i])),1)}</td>`).join('')}</tr>`}).join('')+'</tbody>':'<tbody><tr><td>Bấm “+1 vòng lặp” để gán các năm vào cụm.</td></tr></tbody>'}
+ $('kmK').oninput=init;$('kmInit').onclick=init;$('kmStep').onclick=()=>{if(!st.done)kmStep(X,st);draw()};$('kmRun').onclick=()=>{for(let i=0;i<50&&!st.done;i++)kmStep(X,st);draw()};
+ init();for(let i=0;i<50&&!st.done;i++)kmStep(X,st);RENDER.push(draw);draw();return{X,state:()=>st}})();
+
+/* ========== 4.6 Hồi quy bội ========== */
+reg(()=>{const mr=multiFit(pick(MX,trI),yTr),p=multiPred(mr,MX);
+ legend('lgMulti',[{n:'GDP thật',c:'--ink'},{n:'Ước lượng hồi quy bội',c:'--acc',dash:1}]);
+ lineChart($('cMulti'),{series:[{name:'Thật',x:YRS,y:GDP,c:'--ink',dots:true,r:2},{name:'Hồi quy bội',x:YRS,y:p,c:'--acc',dash:'6 4',w:2.2}],tf:v=>nf(v,1)+' tỷ USD',vline:TRAIN_END+.5,vlab:'test →'});
+ const nm=['Hệ số chặn β₀','Xuất khẩu (tỷ USD)','FDI (tỷ USD)','Dân số (triệu)'];
+ $('multiCoef').innerHTML='<thead><tr><th>Biến</th><th class="n">β (tỷ USD / 1σ)</th><th class="n">TB train</th><th class="n">σ train</th></tr></thead><tbody>'+mr.beta.map((b,k)=>`<tr><td>${nm[k]}</td><td class="n">${nf(b,2)}</td><td class="n">${k?nf(mr.mu[k-1],2):''}</td><td class="n">${k?nf(mr.sd[k-1],2):''}</td></tr>`).join('')+'</tbody>'});
+
+/* ========== 05 So sánh ========== */
+const EVC={};function EV(){return EVC[ST.deg]||(EVC[ST.deg]=evalAll(ST.deg))}
+const MNAME={lin:'Hồi quy tuyến tính (GD = pt chuẩn)',poly:'Hồi quy đa thức',loglin:'Log-tuyến tính (tăng trưởng mũ)',holt:'Holt trên ln GDP',mlp:'MLP 1–8–1',multi:'Hồi quy bội (nowcast)'};
+function testPreds(){const d=ST.deg,h=holtFit(yTr);return{lin:polyPred(polyFit(yrTr,yTr,1).beta,yrTe),poly:polyPred(polyFit(yrTr,yTr,d).beta,yrTe),loglin:loglinPred(loglinFit(yrTr,yTr),yrTe),holt:holtPred(h,yrTe.map((_,i)=>i+1)),mlp:mlpPred(mlpTrain(mlpInit(yrTr,yTr),MLP_EP),yrTe),multi:multiPred(multiFit(pick(MX,trI),yTr),pick(MX,teI))}}
+let TP=null,TPdeg=null;
+function drawMetrics(){const E=EV(),keys=['lin','poly','loglin','holt','mlp','multi'];const best=keys.reduce((a,k)=>E[k].RMSE<E[a].RMSE?k:a,keys[0]);
+ $('mTable').innerHTML='<thead><tr><th>Mô hình</th><th>Tham số</th><th class="n">MAE</th><th class="n">RMSE</th><th class="n">R²</th><th class="n">MAPE</th></tr></thead><tbody>'+keys.map(k=>{const e=E[k];
+  const par=k==='poly'?'bậc '+ST.deg:k==='holt'?`α=${nf(E.holtParams[0],2)}, β=${nf(E.holtParams[1],2)}`:k==='mlp'?'8 nơ-ron, 4000 epoch':k==='multi'?'3 biến':k==='lin'?'bậc 1':'ln y = a + b·s';
+  return`<tr class="${k===best?'best':''}" data-k="${k}"><td>${MNAME[k]}</td><td>${par}</td><td class="n">${nf(e.MAE,2)}</td><td class="n">${nf(e.RMSE,2)}</td><td class="n">${nf(e.R2,3)}</td><td class="n">${nf(e.MAPE,2)}%</td></tr>`}).join('')+'</tbody>';
+ if(TPdeg!==ST.deg){TP=testPreds();TPdeg=ST.deg}const C={lin:'--g2',poly:'--acc',loglin:'--g3',holt:'--ink',mlp:'--acc',multi:'--g2'},D={lin:'2 3',poly:'',loglin:'6 3',holt:'4 2',mlp:'1 3',multi:'8 3 2 3'};
+ legend('lgTest',[{n:'Thật',c:'--ink'},...keys.map(k=>({n:MNAME[k].replace(/ \(.*\)/,''),c:C[k],dash:!!D[k]}))]);
+ lineChart($('cTest'),{series:[{name:'Thật',x:YRS.slice(-12),y:GDP.slice(-12),c:'--ink',w:3.2,dots:true},...keys.map(k=>({name:MNAME[k],x:yrTe,y:TP[k],c:C[k],dash:D[k],w:k==='holt'?1.6:2}))],tf:v=>nf(v,1)+' tỷ USD',zero:false,vline:TRAIN_END+.5,vlab:'test →'})}
+reg(drawPoly);reg(drawMetrics);
+
+/* ========== 06 Dự báo ========== */
+const cagr=(GDP[N-1]/GDP[iOf(2015)])**(1/(LAST-2015))-1;$('cagr').textContent=nf(cagr*100,2)+'%/năm';$('fG').value=Math.round(cagr*200)/2;
+const FULL={holt:holtFit(GDP),loglin:loglinFit(YRS,GDP),mlp:null};
+function fcModel(kind,deg,H){const fy=[...Array(H)].map((_,i)=>LAST+1+i);let fit=null,fc,band=null,par='';
+ if(kind==='holt'){const m=FULL.holt;fc=holtPred(m,fy.map((_,i)=>i+1));band=holtBand(m,H);par=`α=${nf(m.alpha,2)}, β=${nf(m.beta,2)}, σ=${m.sigma.toFixed(4)}`}
+ else if(kind==='poly'||kind==='lin'){const d=kind==='lin'?1:deg,b=polyFit(YRS,GDP,d).beta;fit=polyPred(b,YRS);fc=polyPred(b,fy);par='bậc '+d}
+ else if(kind==='loglin'){fit=loglinPred(FULL.loglin,YRS);fc=loglinPred(FULL.loglin,fy);par=`tăng ${nf((Math.exp(FULL.loglin[1]/18)-1)*100,2)}%/năm`}
+ else{if(!FULL.mlp)FULL.mlp=mlpTrain(mlpInit(YRS,GDP),MLP_EP);fit=mlpPred(FULL.mlp,YRS);fc=mlpPred(FULL.mlp,fy);par='8 nơ-ron, 4000 epoch'}
+ return{fy,fc,fit,band,par}}
+function drawFc(){const kind=$('fModel').value,deg=+$('fDeg').value,H=+$('fH').value,g=+$('fG').value/100;$('fDegO').textContent=deg;$('fHO').textContent=H+' năm';$('fGO').textContent=nf(g*100,1)+'%';
+ $('fDeg').closest('label').style.opacity=kind==='poly'?1:.45;
+ const r=fcModel(kind,deg,H),wi=r.fy.map((_,i)=>GDP[N-1]*(1+g)**(i+1));
+ const S=[{name:'GDP thật',x:YRS,y:GDP,c:'--ink',w:2.2,dots:true,r:1.8}];if(r.fit)S.push({name:'Khớp lịch sử',x:YRS,y:r.fit,c:'--g2',dash:'3 3',w:1.4});
+ S.push({name:'Dự báo mô hình',x:[LAST,...r.fy],y:[GDP[N-1],...r.fc],c:'--acc',w:2.6,dots:true,r:2.4},{name:'Kịch bản g',x:[LAST,...r.fy],y:[GDP[N-1],...wi],c:'--ink',dash:'6 4',w:1.8});
+ legend('lgFc',[{n:'GDP thật',c:'--ink'},...(r.fit?[{n:'Khớp lịch sử',c:'--g2',dash:1}]:[]),{n:'Dự báo mô hình',c:'--acc'},{n:'Kịch bản g = '+nf(g*100,1)+'%',c:'--ink',dash:1},...(r.band?[{n:'Dải 95% (Holt)',c:'--acc',sq:1}]:[])]);
+ lineChart($('cFc'),{series:S,band:r.band?{x:r.fy,lo:r.band.lo,hi:r.band.hi}:null,tf:v=>nf(v,1)+' tỷ USD',xmin:2000,xmax:LAST+H,vline:LAST+.5,vlab:'dự báo →',zero:false});
+ const i30=r.fy.indexOf(2030),yE=r.fy[H-1];
+ $('fRead').innerHTML=[[`Mô hình, ${yE}`,nf(r.fc[H-1],1)+' tỷ'],[`Kịch bản g, ${yE}`,nf(wi[H-1],1)+' tỷ'],['Chênh lệch',nf((r.fc[H-1]/wi[H-1]-1)*100,1)+'%'],['Tham số',r.par]].map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('');
+ $('fTable').innerHTML='<thead><tr><th>Năm</th><th class="n">Mô hình (tỷ USD)</th>'+(r.band?'<th class="n">Dải 95%</th>':'')+'<th class="n">Kịch bản g</th><th class="n">Tăng so năm trước</th></tr></thead><tbody>'+
+  r.fy.map((y,i)=>`<tr class="${y===2030?'best':''}"><td>${y}</td><td class="n">${nf(r.fc[i],1)}</td>${r.band?`<td class="n">${nf(r.band.lo[i],0)}–${nf(r.band.hi[i],0)}</td>`:''}<td class="n">${nf(wi[i],1)}</td><td class="n">${nf(((r.fc[i]/(i?r.fc[i-1]:GDP[N-1]))-1)*100,1)}%</td></tr>`).join('')+'</tbody>';
+ $('fcCap').innerHTML=`<b>${$('fModel').selectedOptions[0].text}</b>, học lại trên toàn bộ 1990–${LAST}. ${kind==='poly'&&deg>=4?'Đa thức bậc cao thường cong ngược hoặc bùng nổ khi ra ngoài vùng dữ liệu. ':''}${kind==='mlp'?'MLP bão hoà ngoài vùng dữ liệu nên đường dự báo bị dẹt. ':''}${kind==='loglin'?'Tốc độ mũ được ước trên cả giai đoạn tăng rất nhanh của thập niên 1990. ':''}Số liệu dự báo không phải số liệu chính thức.`;
+ window.__fc={kind,deg,H,g,fy:r.fy,fc:r.fc,wi}}
+['fModel','fDeg','fH','fG'].forEach(id=>$(id).addEventListener('input',()=>{if(id==='fDeg'){ST.deg=+$('fDeg').value;$('polyDeg').value=ST.deg;drawPoly();drawMetrics()}drawFc()}));
+reg(drawFc);
+
+/* ========== 07 ứng dụng: số liệu chèn ========== */
+$('agr0').textContent=nf(V('NV.AGR.TOTL.ZS')[0],1)+'% (1990)';$('agr1').textContent=nf(V('NV.AGR.TOTL.ZS')[N-1],1)+'% ('+LAST+')';$('exp1').textContent=nf(V('NE.EXP.GNFS.ZS')[N-1],1)+'%';
+
+/* ========== 09 thuyết trình ========== */
+const SEG=[['Mở đầu: bài toán, dữ liệu mở World Bank, cấu trúc trang',0.09,'Mục 01: đọc bảng số liệu năm '+LAST,'Lý do chọn World Bank thay vì nhập tay'],
+ ['Cuộc đua GDP ASEAN',0.08,'Mục 02: bấm Phát, đổi thang logarit','Ý nghĩa của GDP USD giá hiện hành và tỷ giá'],
+ ['Khám phá dữ liệu: xu hướng, cơ cấu ngành, tương quan',0.12,'Mục 03: rê lên biểu đồ, chạm ma trận tương quan','Khác biệt giữa tương quan và nhân quả'],
+ ['Hồi quy tuyến tính bằng Gradient Descent, hồi quy đa thức',0.14,'Mục 4.1: Chạy, tăng η trên 1; mục 4.2: kéo bậc 1→6','Hiện tượng quá khớp và vai trò tập kiểm tra'],
+ ['Holt và MLP',0.13,'Mục 4.3: Tìm α, β tốt nhất; mục 4.4: Huấn luyện','Ý nghĩa α, β; lan truyền ngược'],
+ ['K-means và hồi quy bội',0.11,'Mục 4.5: +1 vòng lặp đến hội tụ; đổi k','Cách chọn k, chuẩn hoá z-score'],
+ ['So sánh mô hình và dự báo 2030',0.13,'Mục 05 bảng chỉ số; mục 06 kéo tầm dự báo và kịch bản g','Cách đọc MAE, RMSE, R², MAPE; dải 95%'],
+ ['Ứng dụng Chương 4 và đạo đức Chương 5',0.11,'Mục 07 và 08','Giới hạn của dự báo, trách nhiệm khi công bố số liệu'],
+ ['Kết luận và điều phối hỏi đáp',0.09,'Quay về mục 06, tóm tắt mô hình tốt nhất','Hướng phát triển: thêm biến, dữ liệu quý']];
+function drawPlan(){const n=+$('pN').value,T=+$('pT').value*60;const own=SEG.map((_,i)=>Math.min(n-1,Math.floor(i*n/SEG.length)));let acc=0;
+ $('pTable').innerHTML='<thead><tr><th>Mốc</th><th>Thành viên</th><th>Nội dung</th><th class="n">Thời lượng</th><th>Thao tác demo</th><th>Chuẩn bị trả lời</th></tr></thead><tbody>'+SEG.map((s,i)=>{const sec=Math.round(s[1]*T/5)*5;const st=acc;acc+=sec;const mm=v=>Math.floor(v/60)+':'+String(v%60).padStart(2,'0');
+  return`<tr><td class="mono">${mm(st)}</td><td><b>TV${own[i]+1}</b></td><td>${s[0]}</td><td class="n">${mm(sec)}</td><td>${s[2]}</td><td>${s[3]}</td></tr>`}).join('')+`<tr><td class="mono"></td><td></td><td><b>Tổng</b></td><td class="n"><b>${Math.floor(acc/60)}:${String(acc%60).padStart(2,'0')}</b></td><td></td><td></td></tr></tbody>`}
+$('pN').onchange=drawPlan;$('pT').onchange=drawPlan;drawPlan();
+
+/* ========== 10 nguồn ========== */
+const SRC=[['NY.GDP.MKTP.CD','GDP, USD giá hiện hành'],['NY.GDP.MKTP.KD.ZG','Tăng trưởng GDP thực, %/năm'],['NY.GDP.PCAP.CD','GDP bình quân đầu người, USD'],['NV.AGR.TOTL.ZS','Nông, lâm, thuỷ sản, % GDP'],['NV.IND.TOTL.ZS','Công nghiệp gồm xây dựng, % GDP'],['NV.SRV.TOTL.ZS','Dịch vụ, % GDP'],['BX.KLT.DINV.CD.WD','FDI ròng vào, USD'],['BX.KLT.DINV.WD.GD.ZS','FDI ròng vào, % GDP'],['NE.EXP.GNFS.CD','Xuất khẩu hàng hoá và dịch vụ, USD'],['NE.EXP.GNFS.ZS','Xuất khẩu, % GDP'],['FP.CPI.TOTL.ZG','Lạm phát CPI, %/năm'],['SP.POP.TOTL','Dân số']];
+$('srcTable').innerHTML='<thead><tr><th>Mã chỉ tiêu</th><th>Tên tiếng Việt</th><th>Tên gốc World Bank</th><th>Năm có số liệu</th></tr></thead><tbody>'+SRC.map(([c,n])=>{const a=V(c),ys=YRS.filter((y,i)=>a[i]!=null);return`<tr><td class="mono"><a href="https://data.worldbank.org/indicator/${c}?locations=VN" rel="noopener">${c}</a></td><td>${n}</td><td>${DATA.meta[c].name}</td><td>${ys[0]}–${ys[ys.length-1]}</td></tr>`}).join('')+'</tbody>';
+
+/* ========== móc kiểm thử ========== */
+window.__test={EV:()=>evalAll(2),CORR,corrYears:corrIdx.map(i=>YRS[i]),holtFull:FULL.holt,km:()=>{const s=kmRunAll(KM.X,3);return{lab:s.lab,hist:s.hist}},gd:GD,mlp:MLP,mulberry:(s,n)=>{const r=mulberry32(s);return[...Array(n)].map(r)},
+ fcAll:()=>['holt','poly','lin','loglin','mlp'].map(k=>[k,fcModel(k,2,5).fc]),ST};
+
+</script>
+</body>
+</html>

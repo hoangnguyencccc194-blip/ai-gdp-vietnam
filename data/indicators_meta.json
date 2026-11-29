@@ -1,0 +1,50 @@
+{
+ "BX.KLT.DINV.CD.WD": {
+  "name": "Foreign direct investment, net inflows (BoP, current US$)",
+  "lastupdated": "2026-11-11"
+ },
+ "BX.KLT.DINV.WD.GD.ZS": {
+  "name": "Foreign direct investment, net inflows (% of GDP)",
+  "lastupdated": "2026-11-11"
+ },
+ "FP.CPI.TOTL.ZG": {
+  "name": "Inflation, consumer prices (annual %)",
+  "lastupdated": "2026-11-11"
+ },
+ "NE.EXP.GNFS.CD": {
+  "name": "Exports of goods and services (current US$)",
+  "lastupdated": "2026-11-11"
+ },
+ "NE.EXP.GNFS.ZS": {
+  "name": "Exports of goods and services (% of GDP)",
+  "lastupdated": "2026-11-11"
+ },
+ "NV.AGR.TOTL.ZS": {
+  "name": "Agriculture, forestry, and fishing, value added (% of GDP)",
+  "lastupdated": "2026-11-11"
+ },
+ "NV.IND.TOTL.ZS": {
+  "name": "Industry (including construction), value added (% of GDP)",
+  "lastupdated": "2026-11-11"
+ },
+ "NV.SRV.TOTL.ZS": {
+  "name": "Services, value added (% of GDP)",
+  "lastupdated": "2026-11-11"
+ },
+ "NY.GDP.MKTP.CD": {
+  "name": "GDP (current US$)",
+  "lastupdated": "2026-11-11"
+ },
+ "NY.GDP.MKTP.KD.ZG": {
+  "name": "GDP growth (annual %)",
+  "lastupdated": "2026-11-11"
+ },
+ "NY.GDP.PCAP.CD": {
+  "name": "GDP per capita (current US$)",
+  "lastupdated": "2026-11-11"
+ },
+ "SP.POP.TOTL": {
+  "name": "Population, total",
+  "lastupdated": "2026-11-11"
+ }
+}
